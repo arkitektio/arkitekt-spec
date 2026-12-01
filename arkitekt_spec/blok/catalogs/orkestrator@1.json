@@ -6489,6 +6489,175 @@
     }
    ],
    "service": "mikro"
+  },
+  {
+   "name": "TableStat",
+   "description": "Reads one statistic of a column of a TableDataset and draws it as a tile: the number large, the column's label and unit under it. Several in a row, or in a foreach over a list of {column, stat}, are the stat cards of a table.",
+   "context": "PANEL",
+   "children_context": null,
+   "inherits_context": false,
+   "accepts_children": false,
+   "downstream_of": [],
+   "not_downstream_of": [],
+   "text_prop": null,
+   "props": [
+    {
+     "key": "bind",
+     "port": {
+      "kind": "BINDING",
+      "children": [
+       {
+        "key": "...",
+        "kind": "MODEL",
+        "children": [
+         {
+          "key": "status",
+          "kind": "STRING"
+         },
+         {
+          "key": "loading",
+          "kind": "BOOL"
+         },
+         {
+          "key": "ready",
+          "kind": "BOOL"
+         },
+         {
+          "key": "failed",
+          "kind": "BOOL"
+         },
+         {
+          "key": "empty",
+          "kind": "BOOL"
+         },
+         {
+          "key": "stale",
+          "kind": "BOOL"
+         },
+         {
+          "key": "error",
+          "kind": "STRING",
+          "nullable": true
+         },
+         {
+          "key": "data",
+          "kind": "MODEL",
+          "nullable": true,
+          "children": [
+           {
+            "key": "value",
+            "kind": "FLOAT",
+            "nullable": true
+           },
+           {
+            "key": "label",
+            "kind": "STRING"
+           },
+           {
+            "key": "unit",
+            "kind": "STRING",
+            "nullable": true
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "required": false,
+     "description": "Where the record is written: {\"status\", \"loading\", \"ready\", \"failed\", \"empty\", \"stale\", \"error\", \"data\"}. `data` is {\"value\", \"label\", \"unit\"}: the number shown (null for a column with no numbers), the label and the unit. Seed it in demo_state for the preview, which reads nothing."
+    },
+    {
+     "key": "className",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Extra Tailwind classes appended to the element."
+    },
+    {
+     "key": "clearOnUnmount",
+     "port": {
+      "kind": "BOOL"
+     },
+     "required": false,
+     "description": "Remove the record when this leaves the screen, instead of keeping it marked stale."
+    },
+    {
+     "key": "column",
+     "port": {
+      "kind": "STRING",
+      "nullable": true
+     },
+     "required": false,
+     "description": "The column, by its name. Nothing is read while it is unset."
+    },
+    {
+     "key": "digits",
+     "port": {
+      "kind": "FLOAT"
+     },
+     "required": false,
+     "description": "Decimals shown. Defaults to 2; counts and rows show none."
+    },
+    {
+     "key": "label",
+     "port": {
+      "kind": "STRING",
+      "nullable": true
+     },
+     "required": false,
+     "description": "What the tile says under the number. Defaults to the column's long name, else its name; for rows, \"rows\"."
+    },
+    {
+     "key": "stat",
+     "port": {
+      "kind": "STRING",
+      "choices": [
+       {
+        "value": "mean"
+       },
+       {
+        "value": "min"
+       },
+       {
+        "value": "max"
+       },
+       {
+        "value": "sum"
+       },
+       {
+        "value": "count"
+       },
+       {
+        "value": "rows"
+       }
+      ]
+     },
+     "required": false,
+     "description": "What to show of the column: \"mean\" (the default), \"min\", \"max\", \"sum\", \"count\" (its values that are not null), or \"rows\" (the table's rows: needs no column)."
+    },
+    {
+     "key": "unit",
+     "port": {
+      "kind": "STRING",
+      "nullable": true
+     },
+     "required": false,
+     "description": "The unit after the label. Defaults to the column's own; \"\" shows none."
+    },
+    {
+     "key": "value",
+     "port": {
+      "kind": "STRUCTURE",
+      "identifier": "*",
+      "nullable": true
+     },
+     "required": false,
+     "description": "The table, a structure reference ({\"object\", \"__identifier\": \"@mikro/tabledataset\"}): typically `{args.table}`."
+    }
+   ],
+   "service": "mikro"
   }
  ]
 }
