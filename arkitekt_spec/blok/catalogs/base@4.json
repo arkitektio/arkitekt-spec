@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 4,
+ "minor": 5,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -188,6 +188,35 @@
      "description": "Take the port of an action's argument: self.<action>.<arg> or deps.<key>.<action>.<arg>, resolved where the blok is mounted."
     }
    ]
+  },
+  {
+   "name": "let",
+   "group": "language",
+   "description": "Declares a let: a read-only name for an expression's value, read bare in its parent's subtree and recomputed as what it reads changes. It comes first among its parent's children, with the locals, reads the locals and lets above it, and draws nothing.",
+   "context": "PANEL",
+   "children_context": null,
+   "inherits_context": true,
+   "accepts_children": false,
+   "downstream_of": [],
+   "not_downstream_of": [],
+   "text_prop": null,
+   "props": [
+    {
+     "key": "name",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": true,
+     "description": "The name the subtree reads it by, bare (never a reserved root)."
+    },
+    {
+     "key": "value",
+     "port": null,
+     "required": true,
+     "description": "The expression it names: anything but a callback."
+    }
+   ],
+   "since": 5
   },
   {
    "name": "query",

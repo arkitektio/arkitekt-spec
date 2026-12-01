@@ -266,6 +266,11 @@ class _Uses:
     ) -> str:
         return node.id
 
+    def bind_value(
+        self, name: str, node: ComponentNodeInput, scope: Mapping[str, str | None]
+    ) -> None:
+        return None
+
 
 def argument_type(
     dependency: str,

@@ -64,7 +64,7 @@ def test_a_parse_error_says_where() -> None:
 
 
 def test_an_expression_error_says_where_in_the_source() -> None:
-    error = refused("<Card>\n  <Text text={a + 1} />\n</Card>")
+    error = refused("<Card>\n  <Text text={a ** 1} />\n</Card>")
 
     assert (error.code, error.line, error.column) == ("expr.arithmetic", 2, 17)
 

@@ -36,6 +36,7 @@ from arkitekt_spec.blok.bsx import (
 )
 from arkitekt_spec.blok.catalogs import BlokView, default_view
 from arkitekt_spec.blok.declared import (
+    LET_COMPONENT,
     LOCAL_COMPONENT,
     NAME_PROP,
     declared_dependencies,
@@ -49,11 +50,29 @@ _IMPLICIT = re.compile(r"(?P<parent>.+)/#(?P<index>[0-9]+)")
 _PLACEHOLDER = re.compile(r"\{\{|\}\}|\{([0-9]+)\}|[{}]")
 
 # Precedence: higher binds tighter.
-_TERNARY, _COALESCE, _OR, _AND, _EQUALITY, _RELATION, _NOT, _ATOM = range(1, 9)
+(
+    _TERNARY,
+    _COALESCE,
+    _OR,
+    _AND,
+    _EQUALITY,
+    _RELATION,
+    _ADDITIVE,
+    _MULTIPLICATIVE,
+    _NOT,
+    _ATOM,
+) = range(1, 11)
 _LOGICAL = {
     "logic.all": (_AND, " && "),
     "logic.any": (_OR, " || "),
     "logic.coalesce": (_COALESCE, " ?? "),
+}
+_ARITHMETIC = {
+    "math.add": (_ADDITIVE, "+"),
+    "math.sub": (_ADDITIVE, "-"),
+    "math.mul": (_MULTIPLICATIVE, "*"),
+    "math.div": (_MULTIPLICATIVE, "/"),
+    "math.mod": (_MULTIPLICATIVE, "%"),
 }
 _COMPARISONS = {
     "cmp.eq": "==",
@@ -193,7 +212,7 @@ class _Printer:
             return "".join(out)
         if call is not None:
             return "{" + self.expression_of_call(call, 0) + "}"
-        if isinstance(prop.static_value, (int, float)) and not isinstance(
+        if isinstance(prop.static_value, int | float) and not isinstance(
             prop.static_value, bool
         ):
             return "{" + _literal(prop.static_value) + "}"
@@ -214,7 +233,7 @@ class _Printer:
             ):
                 return f"{key}={_quoted(prop.declares_value)}"
             if (
-                node.component == LOCAL_COMPONENT
+                node.component in (LOCAL_COMPONENT, LET_COMPONENT)
                 and key == NAME_PROP
                 and prop.static_value == prop.declares_value
             ):
@@ -260,7 +279,7 @@ class _Printer:
             ):
                 value = f"{AGENTS_ROOT}.{value.removeprefix('deps.')}"
             return f"{key}={_quoted(value)}"
-        if isinstance(value, (list, dict)) and key == CLASS_NAME:
+        if isinstance(value, list | dict) and key == CLASS_NAME:
             raise ValueError(
                 f"<{node.component}> ({node.id}): a static className list reads back as str.classes"
             )
@@ -370,8 +389,23 @@ class _Printer:
         arguments = {argument.key: argument for argument in call.arguments or ()}
         keys = [argument.key for argument in call.arguments or ()]
         operation = call.operation
+        if operation in _ARITHMETIC and keys == ["a", "b"]:
+            own, symbol = _ARITHMETIC[operation]
+            # Left-associative: a right operand of the same level keeps its parentheses.
+            return (
+                f"{self.argument(arguments['a'], own)} {symbol} {self.argument(arguments['b'], own + 1)}",
+                own,
+            )
+        if operation == "math.neg" and keys == ["a"]:
+            operand = arguments["a"]
+            # -5 reads back as the literal: a negated number keeps its parentheses.
+            if isinstance(operand.value_literal, int | float) and not isinstance(
+                operand.value_literal, bool
+            ):
+                return f"-({self.argument(operand, 0)})", _NOT
+            return "-" + self.argument(operand, _NOT), _NOT
         if operation in _COMPARISONS and keys == ["a", "b"]:
-            needed = _RELATION + 1 if operation in ("cmp.eq", "cmp.ne") else _NOT
+            needed = _RELATION + 1 if operation in ("cmp.eq", "cmp.ne") else _ADDITIVE
             return (
                 f"{self.argument(arguments['a'], needed)} {_COMPARISONS[operation]} {self.argument(arguments['b'], needed)}",
                 (_EQUALITY if operation in ("cmp.eq", "cmp.ne") else _RELATION),
@@ -534,7 +568,7 @@ def _literal(value: JSON) -> str:
         return "true"
     if value is False:
         return "false"
-    if isinstance(value, (int, float)):
+    if isinstance(value, int | float):
         if isinstance(value, float) and not math.isfinite(value):
             raise ValueError(f"{value!r} is not a JSON number")
         return json.dumps(value)

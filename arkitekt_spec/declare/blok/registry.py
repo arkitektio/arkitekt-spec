@@ -137,6 +137,11 @@ class _SelfReads:
     def bind_into(self, name: str, call: AgentProbeInput) -> None:
         return None
 
+    def bind_value(
+        self, name: str, node: ComponentNodeInput, scope: Mapping[str, None]
+    ) -> None:
+        return None
+
     def bind_local(
         self, name: str, node: ComponentNodeInput, scope: Mapping[str, None]
     ) -> None:
@@ -665,7 +670,7 @@ def _demo_value(port: ReturnPortInput) -> JSON:
     if port.kind == PortKind.ENUM:
         first = next(iter(port.choices or ()), None)
         value = first.value if first is not None else ""
-        return value if isinstance(value, (str, int, float, bool)) else ""
+        return value if isinstance(value, str | int | float | bool) else ""
     if port.kind in (PortKind.MODEL, PortKind.INTERFACE):
         return {child.key: _demo_value(child) for child in port.children or ()}
     return _DEMO_SCALARS.get(PortKind(port.kind), None)

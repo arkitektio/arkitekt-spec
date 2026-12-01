@@ -50,7 +50,11 @@ it in place. One that takes neither takes no text.
 `args.<key>` (the item the blok is opened for), and records named with `into`. Operators: \
 == != > >= < <=, && || !, `a ?? b` (the first that is not null: \
 {{deps.stage.position.label ?? "unnamed"}}) and the ternary c ? a : b. Literals are JSON \
-("text", 3, true, null, [..], {{k: ..}}). There is no `?.`, no arithmetic (use math.*), no subscripts.
+("text", 3, true, null, [..], {{k: ..}}). + - * / % and -x are math (a * 100 / b). There is \
+no `?.`, no `**` (use math.pow), no subscripts (use list.at / obj.get).
+- A value used more than once gets a name: <let name="pct" value={{a * 100 / b}} />, declared \
+with the locals and read bare like one (pct, pct.field); it is read only. A structure \
+reference is val.ref(id, "@mikro/scene").
 - Locals are form state: declared with <local name="x" default={{0}} />, first among their \
 parent's children, and in scope in that parent's subtree only (inside a foreach, one per item); \
 written only by `bind` on a control (<Slider bind={{x}} />), read bare. Every local you bind or \

@@ -76,6 +76,7 @@ from arkitekt_spec.blok.bsx import (
 from arkitekt_spec.blok.catalogs import BlokView, blok_view, default_view, known_catalog
 from arkitekt_spec.blok.declared import (
     DEPENDENCIES_COMPONENT,
+    LET_COMPONENT,
     LOCAL_COMPONENT,
     LOGO_COMPONENT,
     QUERY_COMPONENT,
@@ -93,6 +94,8 @@ from arkitekt_spec.blok.declared import (
     header_problem,
     is_declaration,
     iter_with_parents,
+    let_name,
+    let_problem,
     local_name,
     local_problem,
 )
@@ -683,6 +686,9 @@ class _Checker:
                     component="var",
                     problem="belongs inside a <query> or <subscription>",
                 )
+            if node.component == LET_COMPONENT:
+                self.check_let(node, ancestors)
+                continue
             if node.component != LOCAL_COMPONENT:
                 continue
             name = local_name(node) or "?"
@@ -714,7 +720,11 @@ class _Checker:
             siblings = parent.children or ()
             before = siblings[: siblings.index(node)]
             other = next(
-                (sibling for sibling in before if sibling.component != LOCAL_COMPONENT),
+                (
+                    sibling
+                    for sibling in before
+                    if sibling.component not in (LOCAL_COMPONENT, LET_COMPONENT)
+                ),
                 None,
             )
             if other is not None:
@@ -1906,7 +1916,7 @@ class _Checker:
             )
         keyed = any(prop.key == FOREACH_KEY_PROP for prop in where.node.props or ())
         if items is not None and isinstance(items.static_value, list) and not keyed:
-            if any(isinstance(item, (dict, list)) for item in items.static_value):
+            if any(isinstance(item, dict | list) for item in items.static_value):
                 self.add("foreach.position_key", where.node.id, let=name)
         if (
             items is None
@@ -1965,6 +1975,81 @@ class _Checker:
         if resolved is None:
             return open_match(name)
         return LocalBinding(node=node.id, name=name, local=resolved.local)
+
+    def check_let(
+        self, node: ComponentNodeInput, ancestors: tuple[ComponentNodeInput, ...]
+    ) -> None:
+        """A ``<let>``'s own attributes and where it stands, as a ``<local>``'s."""
+        problem = let_problem(node)
+        if problem is not None:
+            self.findings.append(problem)
+            return
+        name = let_name(node) or "?"
+        parent = ancestors[-1] if ancestors else None
+        if parent is None:
+            self.add(
+                "let.position",
+                node.id,
+                name=name,
+                problem="is a blok's root; a blok is a <Blok>",
+            )
+            return
+        siblings = parent.children or ()
+        before = siblings[: siblings.index(node)]
+        other = next(
+            (
+                sibling
+                for sibling in before
+                if sibling.component not in (LOCAL_COMPONENT, LET_COMPONENT)
+            ),
+            None,
+        )
+        if other is not None:
+            shown = "text" if other.component == TEXT_NODE else f"<{other.component}>"
+            self.add(
+                "let.position",
+                node.id,
+                name=name,
+                problem=f"comes after {shown} ({other.id}); lets come first among their parent's children, with the locals",
+            )
+        if parent.component in (
+            QUERY_COMPONENT,
+            SUBSCRIPTION_COMPONENT,
+            LOCAL_COMPONENT,
+            LET_COMPONENT,
+            VAR_COMPONENT,
+        ):
+            self.add(
+                "let.position",
+                node.id,
+                name=name,
+                problem=f"is inside <{parent.component}>, which declares, and draws nothing",
+            )
+        elif self.view is not None:
+            spec = self.view.component(parent.component)
+            if spec is not None and not spec.accepts_children:
+                self.add(
+                    "let.position",
+                    node.id,
+                    name=name,
+                    problem=f"is inside <{parent.component}>, which takes no children",
+                )
+
+    def bind_value(
+        self, name: str, node: ComponentNodeInput, scope: Mapping[str, Binding]
+    ) -> Binding:
+        if name in self.vocabulary.reserved:
+            self.add("roots.reserved", node.id, name=name)
+        elif name in scope:
+            self.add(
+                "roots.shadow",
+                node.id,
+                name=name,
+                first=_binding_what(name, scope[name], self.into),
+                second=f"the let {node.id}",
+            )
+        # Its shape is the expression's: open, every path below it read as written.
+        return open_match(name)
 
     def bind_into(self, name: str, call: AgentProbeInput) -> Match:
         dependency = self.dependencies.get(call.dependency)

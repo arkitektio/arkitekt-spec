@@ -30,6 +30,8 @@ from arkitekt_spec.blok.vocabulary import BlokError, Finding, load_vocabulary
 
 BLOK_COMPONENT = "Blok"
 LOCAL_COMPONENT = "local"
+LET_COMPONENT = "let"
+"""``<let name value>``: a read-only name for an expression's value."""
 QUERY_COMPONENT = "query"
 SUBSCRIPTION_COMPONENT = "subscription"
 VAR_COMPONENT = "var"
@@ -39,6 +41,7 @@ LOGO_COMPONENT = "logo"
 DECLARATION_COMPONENTS = frozenset(
     {
         LOCAL_COMPONENT,
+        LET_COMPONENT,
         QUERY_COMPONENT,
         SUBSCRIPTION_COMPONENT,
         VAR_COMPONENT,
@@ -288,6 +291,59 @@ def local_problem(node: ComponentNodeInput) -> Finding | None:
             name=name,
             key="its port",
             problem=f"is no valid port ({error})",
+        )
+    return None
+
+
+def let_name(node: ComponentNodeInput) -> str | None:
+    """The name a ``<let>`` declares, or None when it has none."""
+    if node.component != LET_COMPONENT:
+        return None
+    return local_name(node)
+
+
+def let_value(node: ComponentNodeInput) -> ComponentPropInput | None:
+    """The ``value`` of a ``<let>``: the expression its name reads."""
+    if node.component != LET_COMPONENT:
+        return None
+    return next((prop for prop in node.props or () if prop.key == VALUE_PROP), None)
+
+
+def let_problem(node: ComponentNodeInput) -> Finding | None:
+    """Why a ``<let>`` names nothing readable, or None: ``let.attribute``."""
+    name = let_name(node)
+    if name is None:
+        return Finding.of(
+            "let.attribute",
+            node.id,
+            name="?",
+            key="name",
+            problem='is missing: write name="x"',
+        )
+    for prop in node.props or ():
+        if prop.key not in (NAME_PROP, VALUE_PROP):
+            return Finding.of(
+                "let.attribute",
+                node.id,
+                name=name,
+                key=prop.key,
+                problem="is no attribute of a let (name, value)",
+            )
+    if let_value(node) is None:
+        return Finding.of(
+            "let.attribute",
+            node.id,
+            name=name,
+            key="value",
+            problem="is missing: write value={...}",
+        )
+    if node.children:
+        return Finding.of(
+            "let.attribute",
+            node.id,
+            name=name,
+            key="children",
+            problem="are not elements: a let holds nothing",
         )
     return None
 
@@ -609,6 +665,7 @@ __all__ = [
     "BLOK_COMPONENT",
     "DECLARATION_COMPONENTS",
     "DEPENDENCIES_COMPONENT",
+    "LET_COMPONENT",
     "LIKE_PROP",
     "LOCAL_COMPONENT",
     "LOGO_COMPONENT",
@@ -636,6 +693,9 @@ __all__ = [
     "header_problem",
     "is_declaration",
     "iter_with_parents",
+    "let_name",
+    "let_problem",
+    "let_value",
     "local_like",
     "local_name",
     "local_node",

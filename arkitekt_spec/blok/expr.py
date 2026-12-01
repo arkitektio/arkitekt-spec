@@ -10,8 +10,10 @@ corpus, so it is written here without Python's :mod:`ast`::
     or         := and ('||' and)*
     and        := equality ('&&' equality)*
     equality   := relation (('==' | '!=') relation)?
-    relation   := unary (('>' | '>=' | '<' | '<=') unary)?
-    unary      := '!' unary | '-' number | primary
+    relation   := additive (('>' | '>=' | '<' | '<=') additive)?
+    additive   := multiplicative (('+' | '-') multiplicative)*
+    multiplicative := unary (('*' | '/' | '%') unary)*
+    unary      := '!' unary | '-' number | '-' unary | primary
     primary    := literal | path | call | list | object | '(' expression ')'
     path       := name ('.' name)*
     call       := path '(' (argument (',' argument)* ','?)? ')'
@@ -22,8 +24,10 @@ corpus, so it is written here without Python's :mod:`ast`::
 
 Strings are quoted with ``"`` or ``'`` and know the escapes ``\\\\ \\" \\' \\n \\t \\r \\uXXXX``.
 Numbers are JSON numbers. Comparisons do not chain. ``a ?? b ?? c`` is one coalesce over its
-operands, as ``&&`` and ``||`` are one call over theirs; a parenthesized group stays one operand. Everything else JavaScript has is refused
-with a code of its own (arithmetic, subscripts, lambdas, assignments, sequences, ``await``).
+operands, as ``&&`` and ``||`` are one call over theirs; a parenthesized group stays one operand.
+``+ - * / %`` are left-associative math calls, ``-x`` is ``math.neg`` unless ``x`` is a number
+literal. Everything else JavaScript has is refused with a code of its own (``**``, subscripts,
+lambdas, assignments, sequences, ``await``).
 """
 
 from dataclasses import dataclass, replace
@@ -124,6 +128,24 @@ class Logical:
 
 
 @dataclass(frozen=True)
+class Arithmetic:
+    """``a + b``, ``a * b``, ...: a math call over two operands."""
+
+    operator: str
+    left: "Expr"
+    right: "Expr"
+    offset: int
+
+
+@dataclass(frozen=True)
+class Negate:
+    """``-a`` of anything but a number literal."""
+
+    operand: "Expr"
+    offset: int
+
+
+@dataclass(frozen=True)
 class Ternary:
     """``cond ? then : otherwise``."""
 
@@ -151,6 +173,8 @@ Expr = (
     | Not
     | Compare
     | Logical
+    | Arithmetic
+    | Negate
     | Ternary
     | Into
 )
@@ -219,7 +243,8 @@ _ESCAPES = {
     "b": "\b",
     "f": "\f",
 }
-_ARITHMETIC = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "mod", "**": "pow"}
+_ARITHMETIC = {"**": "pow"}
+"""Operators refused, with the math function to call instead."""
 
 
 def _is_name_start(char: str) -> bool:
@@ -561,16 +586,36 @@ class _Parser:
         )
 
     def relation(self) -> Expr:
-        left = self.unary()
+        left = self.additive()
         if not self.is_op(">", ">=", "<", "<="):
             return left
         operator = self.advance()
-        right = self.unary()
+        right = self.additive()
         if self.is_op(">", ">=", "<", "<="):
             raise self.fail("expr.chained_comparison")
         return Compare(
             operator=operator.value, left=left, right=right, offset=operator.offset
         )
+
+    def additive(self) -> Expr:
+        left = self.multiplicative()
+        while self.is_op("+", "-"):
+            operator = self.advance()
+            right = self.multiplicative()
+            left = Arithmetic(
+                operator=operator.value, left=left, right=right, offset=operator.offset
+            )
+        return left
+
+    def multiplicative(self) -> Expr:
+        left = self.unary()
+        while self.is_op("*", "/", "%"):
+            operator = self.advance()
+            right = self.unary()
+            left = Arithmetic(
+                operator=operator.value, left=left, right=right, offset=operator.offset
+            )
+        return left
 
     def unary(self) -> Expr:
         if self.is_op("!"):
@@ -579,10 +624,10 @@ class _Parser:
         if self.is_op("-"):
             offset = self.advance().offset
             if self.token.kind != "number":
-                raise self.fail("expr.arithmetic", offset, operator="-", function="neg")
+                return Negate(operand=self.unary(), offset=offset)
             number = self.advance()
             value = number.literal
-            assert isinstance(value, (int, float))
+            assert isinstance(value, int | float)
             return Literal(value=-value, offset=offset)
         return self.postfix(self.primary())
 

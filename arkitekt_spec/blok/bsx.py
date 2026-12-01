@@ -18,7 +18,8 @@ expression in braces, and text children are content::
 - ``<foreach items={...} let="p" key={...}>``: ``key`` is optional; without it items are keyed
   by their position, and the stored node has no ``key`` prop.
 - ``<local name="x" .../>`` declares ``x`` (stored as its ``name`` prop's ``declares_value``,
-  like a ``let``); its other attributes are literals. ``<query>``/``<subscription>`` take
+  like a ``let``); its other attributes are literals. ``<let name="x" value={...} />`` declares
+  ``x`` the same way, its ``value`` an expression that is no callback. ``<query>``/``<subscription>`` take
   ``<var key value>`` children (:mod:`.declared`).
 - Operators desugar to ``cmp.*`` / ``logic.*`` calls (``a ?? b`` to ``logic.coalesce``); a callback holds one task call (``into
   name`` names its record) or one effect. ``queries.<name>.refetch()`` and
@@ -46,6 +47,7 @@ from arkitekt_spec.blok.catalogs import BlokView, blok_view, default_view, known
 from arkitekt_spec.blok.expr import (
     AGENTS_ROOT,
     PICK_VERB,
+    Arithmetic,
     Call,
     Compare,
     Expr,
@@ -54,6 +56,7 @@ from arkitekt_spec.blok.expr import (
     Literal,
     Locator,
     Logical,
+    Negate,
     Not,
     ObjectExpr,
     Path,
@@ -82,6 +85,7 @@ IF = "if"
 FOREACH = "foreach"
 BLOK = "Blok"
 LOCAL = "local"
+LET = "let"
 LOCAL_NAME = "name"
 LIKE = "like"
 REFETCH_FUNCTION = "query.refetch"
@@ -430,6 +434,8 @@ class _Lowering:
         self.markup = markup
         self.vocabulary = load_vocabulary()
         self.ids: set[str] = set()
+        self.let_name = "?"
+        """The name of the ``<let>`` being parsed, for its refusals."""
         self.spans: dict[str, tuple[int, int]] = {}
         """Per node id, the line and column (1-based) its element starts at."""
 
@@ -456,6 +462,15 @@ class _Lowering:
             self.ids.add(explicit.value)
             node_id = explicit.value
 
+        if element.name == LET:
+            self.let_name = next(
+                (
+                    a.value
+                    for a in element.attributes
+                    if a.name == LOCAL_NAME and isinstance(a.value, str)
+                ),
+                "?",
+            )
         props = [
             self.prop(element.name, attribute)
             for attribute in element.attributes
@@ -539,7 +554,7 @@ class _Lowering:
                 index=index.value if isinstance(index.value, str) else "{...}",
             )
         for name in ("items", "key"):
-            if name in attributes and isinstance(attributes[name].value, (str, bool)):
+            if name in attributes and isinstance(attributes[name].value, str | bool):
                 raise self.fail(
                     "bsx.foreach",
                     attributes[name].offset,
@@ -611,11 +626,17 @@ class _Lowering:
 
     def prop(self, component: str, attribute: _Attribute) -> ComponentPropInput:
         value = attribute.value
-        if component == LOCAL and attribute.name == LOCAL_NAME:
+        if (
+            component == LET
+            and attribute.name == "value"
+            and not isinstance(value, str | bool)
+        ):
+            self.check_let_value(value)
+        if component in (LOCAL, LET) and attribute.name == LOCAL_NAME:
             if not isinstance(value, str) or not _LOCAL.fullmatch(value):
                 written = value if isinstance(value, str) else "{...}"
                 raise self.fail(
-                    "local.attribute",
+                    f"{component}.attribute",
                     attribute.offset,
                     name=written,
                     key="name",
@@ -644,6 +665,32 @@ class _Lowering:
             raise self.fail("bsx.index", attribute.offset, index="{...}")
         return self.value(attribute.name, value, attribute.offset)
 
+    def check_let_value(self, expression: Expr) -> None:
+        """Refuse a callback as a ``<let>``'s value: it names a value, it runs nothing."""
+        if isinstance(expression, Into):
+            raise self.fail(
+                "let.value",
+                expression.offset,
+                name=self.let_name,
+                problem=f"is a task call (into {expression.name}), not a value",
+            )
+        if isinstance(expression, Call):
+            callee = expression.callee
+            sugar = len(callee) == 3 and callee[0] in ("queries", "subscriptions")
+            function = self.view.functions.get(expression.name)
+            if (
+                self.agent_call_name(expression)
+                or (sugar and callee[2] in QUERY_SUGAR)
+                or (function is not None and function.effect)
+            ):
+                raise self.fail(
+                    "let.value",
+                    expression.offset,
+                    name=self.let_name,
+                    problem=f"is a callback ({expression.name}(...)), not a value",
+                )
+        self.check_pure(expression, expression.offset, text=False)
+
     def custom_like(self, like: str, offset: int) -> str:
         """A custom blok's ``like="agents.<key>..."`` as it is stored: ``deps.<key>...``."""
         root, _, rest = like.partition(".")
@@ -661,7 +708,7 @@ class _Lowering:
             )
         if isinstance(expression, Literal):
             return ComponentPropInput(key=key, static_value=expression.value)
-        if isinstance(expression, (ListExpr, ObjectExpr)):
+        if isinstance(expression, ListExpr | ObjectExpr):
             if key == CLASS_NAME:
                 return ComponentPropInput(
                     key=key,
@@ -910,14 +957,21 @@ class _Lowering:
         ordered = tuple(resolved[key] for key in keys if key in resolved)
         return UtilCallInput(operation=name, arguments=ordered if ordered else None)
 
-    def operator(self, expression: Not | Compare | Logical | Ternary) -> UtilCallInput:
+    def operator(
+        self, expression: Not | Negate | Compare | Arithmetic | Logical | Ternary
+    ) -> UtilCallInput:
         operators = self.vocabulary.operators
+        if isinstance(expression, Negate):
+            return UtilCallInput(
+                operation=operators["unary -"],
+                arguments=(self.argument("a", expression.operand),),
+            )
         if isinstance(expression, Not):
             return UtilCallInput(
                 operation=operators["!"],
                 arguments=(self.argument("a", expression.operand),),
             )
-        if isinstance(expression, Compare):
+        if isinstance(expression, Compare | Arithmetic):
             return UtilCallInput(
                 operation=operators[expression.operator],
                 arguments=(
@@ -1019,9 +1073,9 @@ def _children(expression: Expr) -> tuple[Expr, ...]:
         return expression.items
     if isinstance(expression, ObjectExpr):
         return tuple(value for _, value in expression.entries)
-    if isinstance(expression, Not):
+    if isinstance(expression, Not | Negate):
         return (expression.operand,)
-    if isinstance(expression, Compare):
+    if isinstance(expression, Compare | Arithmetic):
         return (expression.left, expression.right)
     if isinstance(expression, Logical):
         return expression.operands

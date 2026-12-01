@@ -52,6 +52,15 @@ VALID: Sequence[tuple[str, str]] = (
         '<Blok kind="custom" context="panel">\n  <local name="to" like="agents.robot.move_to.position" />\n  <dependencies key="cells" like="agents.robot.move_to" />\n  <Text>{agents.robot.arm.mode}</Text>\n  <Button onClick={agents.robot.move_to(position: to) with cells into run} />\n</Blok>',
     ),
     ("an explicit id", '<Card id="ot2-monitor"><Button /></Card>'),
+    ("arithmetic", "<Text text={a + b * 2 - c % 3} />"),
+    ("arithmetic is left-associative", "<Text text={a - b - c} />"),
+    ("arithmetic binds tighter than a comparison", "<Badge when={a + 1 > b * 2} />"),
+    ("negating a path", "<Text text={-a} />"),
+    ("a negated number stays a literal", "<Text text={-5} />"),
+    (
+        "a let",
+        '<Blok kind="agent" context="panel">\n  <let name="total" value={a + b} />\n  <Text text={total} />\n</Blok>',
+    ),
     (
         "ids by name and occurrence",
         "<Card>\n  <Button />\n  <Text />\n  <Button />\n</Card>",
@@ -357,8 +366,22 @@ REFUSED: Sequence[tuple[str, str, str]] = (
         "<Button onClick={str.upper(x) into run} />",
         "callback.into",
     ),
-    ("arithmetic", "<Text text={a + 1} />", "expr.arithmetic"),
-    ("negating a path", "<Text text={-a} />", "expr.arithmetic"),
+    ("a power", "<Text text={a ** 2} />", "expr.arithmetic"),
+    (
+        "a let of a task call",
+        '<Blok kind="agent" context="panel"><let name="r" value={self.go()} /></Blok>',
+        "let.value",
+    ),
+    (
+        "a let of a named task call",
+        '<Blok kind="agent" context="panel"><let name="r" value={self.go() into run} /></Blok>',
+        "let.value",
+    ),
+    (
+        "a let named by no identifier",
+        '<Blok kind="agent" context="panel"><let name="a b" value={1} /></Blok>',
+        "let.attribute",
+    ),
     ("a subscript", "<Text text={a[0]} />", "expr.subscript"),
     ("a chained comparison", "<Badge when={a < b < c} />", "expr.chained_comparison"),
     ("a lambda", "<Text text={xs => x} />", "expr.lambda"),
@@ -1759,6 +1782,59 @@ CHECKS: Sequence[Check] = (
         "a local in a component that takes no children",
         _PANEL + '<Separator><local name="a" default={1} /></Separator></Blok>',
         ("local.position",),
+    ),
+    Check(
+        "val.ref, a let of it and a query's object are structures",
+        '<Blok kind="agent" context="panel" catalog="https://arkitekt.live/catalogs/orkestrator/v1">'
+        + '<query name="runs" service="mikro" document=\'query R($path: ID!) { scenes(filters: {showsDerivedFromAnnotation: $path}) { id } }\'><var key="path" value={args.path} /></query>'
+        + '<foreach items={queries.runs.value.scenes} let="found" key={found.id}><let name="ref" value={val.ref(found.id, "@mikro/scene")} />'
+        + '<StructureDisplay value={ref} /><StructureDisplay value={val.ref(found.id, "@mikro/scene")} /><StructureDisplay value={found} /></foreach></Blok>',
+        (),
+        args=("path",),
+    ),
+    Check(
+        "a let is read like a local",
+        _PANEL
+        + '<let name="t" value={args.a * 2} /><Text text={t} /></Blok>',
+        (),
+        args=("a",),
+    ),
+    Check(
+        "a let reads the lets above it",
+        _PANEL
+        + '<let name="a" value={1} /><let name="b" value={a * 2} /><Text text={b} /></Blok>',
+        (),
+    ),
+    Check(
+        "a let reads only what is above it",
+        _PANEL
+        + '<let name="b" value={a * 2} /><let name="a" value={1} /><Text text={b} /></Blok>',
+        ("roots.unknown",),
+    ),
+    Check(
+        "a let is read only",
+        _PANEL + '<let name="a" value={1} /><Slider bind={a} /></Blok>',
+        ("local.unknown",),
+    ),
+    Check(
+        "a let comes first among its siblings",
+        _PANEL + '<Card><Text /><let name="a" value={1} /></Card></Blok>',
+        ("let.position",),
+    ),
+    Check(
+        "a let shadowing a local",
+        _PANEL + '<local name="a" default={1} /><let name="a" value={2} /></Blok>',
+        ("roots.shadow",),
+    ),
+    Check(
+        "a let without a value",
+        _PANEL + '<let name="a" /></Blok>',
+        ("let.attribute",),
+    ),
+    Check(
+        "a let under a reserved name",
+        _PANEL + '<let name="logic" value={1} /></Blok>',
+        ("roots.reserved",),
     ),
     Check(
         "a local shadowing an outer local",
