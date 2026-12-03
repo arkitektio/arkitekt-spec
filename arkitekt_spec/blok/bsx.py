@@ -24,7 +24,8 @@ expression in braces, and text children are content::
 - Operators desugar to ``cmp.*`` / ``logic.*`` calls (``a ?? b`` to ``logic.coalesce``); a callback holds one task call (``into
   name`` names its record) or one effect. ``queries.<name>.refetch()`` and
   ``queries.<name>.fetch_more(name: value, ...)`` desugar to the effects ``query.refetch`` and
-  ``query.fetch_more``, the query named by a literal.
+  ``query.fetch_more``, the query named by a literal; ``x.set(value)``, ``x.reset()`` and
+  ``x.toggle()`` to ``local.set`` / ``local.reset`` / ``local.toggle``, the local named by a literal.
 
 Only the parser needs a catalog: which prop text fills, and where text cannot be drawn. That
 is the one table it takes (:class:`~arkitekt_spec.blok.catalogs.BlokView`); everything else a
@@ -91,6 +92,8 @@ LIKE = "like"
 REFETCH_FUNCTION = "query.refetch"
 FETCH_MORE_FUNCTION = "query.fetch_more"
 QUERY_SUGAR = {"refetch": REFETCH_FUNCTION, "fetch_more": FETCH_MORE_FUNCTION}
+LOCAL_SUGAR = {"set": "local.set", "reset": "local.reset", "toggle": "local.toggle"}
+"""``x.<verb>(...)``: the effect each verb on a local desugars to."""
 PICK_FUNCTION = "deps.pick"
 """What ``<key>.pick(<dependency>: <agent id>)`` is stored as."""
 DEPENDENCIES = "dependencies"
@@ -681,6 +684,7 @@ class _Lowering:
             if (
                 self.agent_call_name(expression)
                 or (sugar and callee[2] in QUERY_SUGAR)
+                or self.is_local_effect(expression)
                 or (function is not None and function.effect)
             ):
                 raise self.fail(
@@ -729,7 +733,11 @@ class _Lowering:
             agent = self.agent_call(expression)
             if agent is not None:
                 return ComponentPropInput(key=key, agent_call=agent)
-            effect = self.pick_effect(expression) or self.query_effect(expression)
+            effect = (
+                self.pick_effect(expression)
+                or self.query_effect(expression)
+                or self.local_effect(expression)
+            )
             if effect is not None:
                 return ComponentPropInput(key=key, util_call=effect)
             return ComponentPropInput(
@@ -873,6 +881,46 @@ class _Lowering:
                 ActionArgumentInput(key="variables", value_dict=tuple(variables)),
             ),
         )
+
+    def is_local_effect(self, call: Call) -> bool:
+        """Whether ``call`` is ``x.set(...)`` / ``x.reset()`` / ``x.toggle()``: its head is a name no
+        root, function namespace or ``<dependencies>`` key takes."""
+        callee = call.callee
+        head = callee[0]
+        return (
+            len(callee) >= 2
+            and callee[-1] in LOCAL_SUGAR
+            and head not in self.vocabulary.reserved
+            and head not in self.vocabulary.function_namespaces
+            and head not in self.markup.references
+        )
+
+    def local_effect(self, call: Call) -> UtilCallInput | None:
+        """``x.set(value)`` / ``x.reset()`` / ``x.toggle()`` as its effect, or None."""
+        if not self.is_local_effect(call):
+            return None
+        verb = call.callee[-1]
+        named = ActionArgumentInput(
+            key="local", value_literal=".".join(call.callee[:-1])
+        )
+        if verb != "set":
+            if call.arguments:
+                raise self.fail(
+                    "expr.arguments",
+                    call.offset,
+                    function=call.name,
+                    detail=f"{verb} takes no arguments",
+                )
+            return UtilCallInput(operation=LOCAL_SUGAR[verb], arguments=(named,))
+        if len(call.arguments) != 1 or call.arguments[0].name not in (None, "value"):
+            raise self.fail(
+                "expr.arguments",
+                call.offset,
+                function=call.name,
+                detail="set takes the value: set(value)",
+            )
+        value = self.argument("value", call.arguments[0].value)
+        return UtilCallInput(operation=LOCAL_SUGAR[verb], arguments=(named, value))
 
     def util_call(self, call: Call, *, effect_allowed: bool) -> UtilCallInput:
         name = call.name
@@ -1041,7 +1089,11 @@ class _Lowering:
                 and callee[0] in ("queries", "subscriptions")
                 and callee[2] in QUERY_SUGAR
             )
-            if self.agent_call_name(expression) or sugar:
+            if (
+                self.agent_call_name(expression)
+                or sugar
+                or self.is_local_effect(expression)
+            ):
                 if text:
                     raise self.fail("bsx.text_callback", offset)
                 raise self.fail(
@@ -1182,6 +1234,7 @@ def parse_argument(
 
 __all__ = [
     "FETCH_MORE_FUNCTION",
+    "LOCAL_SUGAR",
     "MAX_SOURCE_BYTES",
     "PICK_FUNCTION",
     "QUERY_SUGAR",

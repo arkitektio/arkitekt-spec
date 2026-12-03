@@ -145,6 +145,22 @@ VALID: Sequence[tuple[str, str]] = (
         "query.fetch_more written as the call",
         '<Button onClick={query.fetch_more(query: "positions", variables: {page: 2})} />',
     ),
+    ("a local set", "<Button onClick={picked.set(p.id)} />"),
+    ("a local set by name", "<Button onClick={picked.set(value: 3)} />"),
+    ("a field of a local set", "<Button onClick={form.size.set(2)} />"),
+    (
+        "a local reset and toggled",
+        "<Card><Button onClick={q.reset()} /><Switch onChange={open.toggle()} /></Card>",
+    ),
+    ("local.set written as the call", '<Button onClick={local.set("picked", 1)} />'),
+    (
+        "a set through a dependency is a task call",
+        "<Slider onChange={deps.stage.set(x: event.value)} />",
+    ),
+    (
+        "debounce and throttle are props",
+        '<Card><Input debounce="blur" /><Slider throttle={50} /><Button debounce={0} /></Card>',
+    ),
     ("then", "<Text text={then} />"),
     (
         "a time",
@@ -422,6 +438,15 @@ REFUSED: Sequence[tuple[str, str, str]] = (
         "<Button onClick={queries.positions.refetch(page: 2)} />",
         "expr.arguments",
     ),
+    ("a reset with arguments", "<Button onClick={q.reset(1)} />", "expr.arguments"),
+    ("a set with no value", "<Button onClick={q.set()} />", "expr.arguments"),
+    ("a set with two values", "<Button onClick={q.set(1, 2)} />", "expr.arguments"),
+    (
+        "a local effect inside an expression",
+        "<Button onClick={str.upper(q.toggle())} />",
+        "callback.nested",
+    ),
+    ("a local effect as text", "<Text>{q.reset()}</Text>", "bsx.text_callback"),
     (
         "a positional fetch_more variable",
         "<Button onClick={queries.positions.fetch_more(2)} />",
@@ -944,6 +969,86 @@ CHECKS: Sequence[Check] = (
         "fetch_more of an undeclared query",
         '<Blok kind="agent" context="panel"><Button onClick={queries.cells.fetch_more()} /></Blok>',
         ("query.unknown",),
+    ),
+    Check(
+        "a local set, reset and toggled",
+        f'{_PANEL}<local name="picked" default={{0}} /><local name="open" default={{false}} /><local name="form" default={{{{"size": 1}}}} /><foreach items={{[1, 2]}} let="p"><Button onClick={{picked.set(p)}}>Pick</Button></foreach><Button onClick={{picked.reset()}}>Clear</Button><Button onClick={{open.toggle()}}>Open</Button><Button onClick={{form.size.set(3)}}>Big</Button></Blok>',
+        (),
+    ),
+    Check(
+        "a local effect on a foreach item",
+        f'{_PANEL}<foreach items={{[1, 2]}} let="p"><Button onClick={{p.set(1)}}>Set</Button></foreach></Blok>',
+        ("local.effect_target",),
+    ),
+    Check(
+        "a local effect on an undeclared name",
+        f"{_PANEL}<Button onClick={{ghost.set(1)}}>Set</Button></Blok>",
+        ("local.effect_target",),
+    ),
+    Check(
+        "a local effect out of the local's scope",
+        f'{_PANEL}<Card><local name="x" default={{0}} /></Card><Button onClick={{x.set(1)}}>Set</Button></Blok>',
+        ("local.effect_target",),
+    ),
+    Check(
+        "a local effect named by a path",
+        f"{_PANEL}<Button onClick={{local.set(args.which, 1)}}>Set</Button></Blok>",
+        ("local.effect_target",),
+    ),
+    Check(
+        "toggling a local that is no BOOL",
+        f'{_PANEL}<local name="n" default={{1}} /><Button onClick={{n.toggle()}}>Flip</Button></Blok>',
+        ("local.effect_kind",),
+    ),
+    Check(
+        "a persisted local written only by an effect",
+        f'{_PANEL}<local name="tab" default="a" persist /><Button onClick={{tab.set("b")}}>B</Button></Blok>',
+        (),
+    ),
+    Check(
+        "debounce and throttle",
+        f'{_PANEL}<local name="q" default="" /><Input bind={{q}} debounce={{500}} /><Textarea bind={{q}} debounce="blur" /><Input bind={{q}} throttle={{50}} /><Input bind={{q}} debounce={{0}} /><Button onClick={{q.reset()}}>Clear</Button></Blok>',
+        (),
+    ),
+    Check(
+        "element events",
+        f'{_PANEL}<local name="q" default="" /><local name="last" default="" /><local name="hot" default={{false}} /><div keys="Enter Escape" onKeyDown={{last.set(event.key)}} onPointerEnter={{hot.set(true)}} onPointerLeave={{hot.reset()}}><Text>{{last}}</Text></div><Input bind={{q}} onSubmit={{q.reset()}} /></Blok>',
+        (),
+    ),
+    Check(
+        "a key event reads no value",
+        f'{_PANEL}<local name="last" default="" /><div onKeyDown={{last.set(event.value)}} /></Blok>',
+        ("callback.event_field",),
+    ),
+    Check(
+        "debounce by an expression",
+        f'{_PANEL}<local name="q" default="" /><Input bind={{q}} debounce={{args.wait}} /></Blok>',
+        ("timing.value",),
+    ),
+    Check(
+        "throttle until blur",
+        f'{_PANEL}<local name="q" default="" /><Input bind={{q}} throttle="blur" /></Blok>',
+        ("timing.value",),
+    ),
+    Check(
+        "debounce below zero",
+        f'{_PANEL}<local name="q" default="" /><Input bind={{q}} debounce={{-5}} /></Blok>',
+        ("timing.value",),
+    ),
+    Check(
+        "debounce and throttle together",
+        f'{_PANEL}<local name="q" default="" /><Input bind={{q}} debounce={{100}} throttle={{100}} /></Blok>',
+        ("timing.both",),
+    ),
+    Check(
+        "a debounced query and subscription",
+        f'{_PANEL}<local name="q" default="" /><query name="found" service="mikro" document="query ($q: String) {{ images(search: $q) {{ id }} }}" debounce={{500}}><var key="q" value={{q}} /></query><subscription name="events" service="mikro" document="subscription {{ events {{ id }} }}" debounce={{0}} /><Input bind={{q}} /><Text text={{queries.found.status}} /><Text text={{subscriptions.events.status}} /></Blok>',
+        (),
+    ),
+    Check(
+        "a query debounced until blur",
+        f'{_PANEL}<query name="found" service="mikro" document="query {{ images {{ id }} }}" debounce="blur" /></Blok>',
+        ("query.declaration",),
     ),
     Check(
         "a query effect named by a path",
@@ -1786,16 +1891,15 @@ CHECKS: Sequence[Check] = (
     Check(
         "val.ref, a let of it and a query's object are structures",
         '<Blok kind="agent" context="panel" catalog="https://arkitekt.live/catalogs/orkestrator/v1">'
-        + '<query name="runs" service="mikro" document=\'query R($path: ID!) { scenes(filters: {showsDerivedFromAnnotation: $path}) { id } }\'><var key="path" value={args.path} /></query>'
-        + '<foreach items={queries.runs.value.scenes} let="found" key={found.id}><let name="ref" value={val.ref(found.id, "@mikro/scene")} />'
-        + '<StructureDisplay value={ref} /><StructureDisplay value={val.ref(found.id, "@mikro/scene")} /><StructureDisplay value={found} /></foreach></Blok>',
+        '<query name="runs" service="mikro" document=\'query R($path: ID!) { scenes(filters: {showsDerivedFromAnnotation: $path}) { id } }\'><var key="path" value={args.path} /></query>'
+        '<foreach items={queries.runs.value.scenes} let="found" key={found.id}><let name="ref" value={val.ref(found.id, "@mikro/scene")} />'
+        '<StructureDisplay value={ref} /><StructureDisplay value={val.ref(found.id, "@mikro/scene")} /><StructureDisplay value={found} /></foreach></Blok>',
         (),
         args=("path",),
     ),
     Check(
         "a let is read like a local",
-        _PANEL
-        + '<let name="t" value={args.a * 2} /><Text text={t} /></Blok>',
+        _PANEL + '<let name="t" value={args.a * 2} /><Text text={t} /></Blok>',
         (),
         args=("a",),
     ),

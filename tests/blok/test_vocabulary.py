@@ -56,7 +56,7 @@ def test_then_replaces_now_in_every_kind_but_the_action_logo() -> None:
 def test_catalogs_are_versioned_and_kinds_compatible() -> None:
     vocabulary = load_vocabulary()
 
-    assert (vocabulary.vocab, vocabulary.minor) == (2, 10)
+    assert (vocabulary.vocab, vocabulary.minor) == (2, 11)
     assert vocabulary.base_catalog == "https://arkitekt.live/catalogs/base/v4"
     assert list(vocabulary.bundled_catalogs.values()) == [
         "catalogs/base@4.json",
@@ -231,6 +231,9 @@ def test_an_effect_is_a_command_or_only_the_viewers() -> None:
         if function.effect and not function.command
     ) == [
         "deps.pick",
+        "local.reset",
+        "local.set",
+        "local.toggle",
         "port.clear",
         "port.reset",
         "port.set",

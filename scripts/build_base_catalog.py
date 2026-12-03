@@ -14,8 +14,9 @@ The base catalog (``catalogs/base@4.json``) is the spec's, and it is made of two
   which ``pnpm spec:export`` writes one file per family. This script takes those in.
 
 A component the export adds joins the end of its family, at the catalog's next minor (its
-``since``), and the catalog's ``minor`` is raised: a version only ever gains. One the export no
-longer holds is refused: taking a component away is a new version of the catalog, not a rebuild.
+``since``), and the catalog's ``minor`` is raised: a version only ever gains. So does a prop the
+export adds to a component already there. A component or prop the export no longer holds is
+refused: taking one away is a new version of the catalog, not a rebuild.
 Afterwards ``scripts/sync_standard_catalog.py`` writes the result back out.
 """
 
@@ -94,9 +95,31 @@ def rebuild(
                     if key in existing and key != "group"
                 }
             )
+            entry["props"] = merged_props(name, existing, entry)
         elif added_at > 0:
             entry["since"] = added_at
         return entry
+
+    def merged_props(
+        name: str, existing: dict[str, object], entry: dict[str, object]
+    ) -> list[dict[str, object]]:
+        before = {str(prop["key"]): prop for prop in existing.get("props", [])}  # type: ignore[attr-defined]
+        props: list[dict[str, object]] = []
+        for prop in entry.get("props", []):  # type: ignore[attr-defined]
+            prop = dict(prop)
+            old = before.pop(str(prop["key"]), None)
+            if old is not None:
+                if "since" in old:
+                    prop["since"] = old["since"]
+            elif added_at > 0:
+                prop["since"] = added_at
+                added.append(f"{name}.{prop['key']}")
+            props.append(prop)
+        if before:
+            raise ValueError(
+                f"the export no longer holds <{name}> {', '.join(sorted(before))}: taking a prop away is a new version of the catalog"
+            )
+        return props
 
     def flush(family: str) -> None:
         for name in families.get(family, {}):

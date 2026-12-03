@@ -57,7 +57,8 @@ with the locals and read bare like one (pct, pct.field); it is read only. A stru
 reference is val.ref(id, "@mikro/scene").
 - Locals are form state: declared with <local name="x" default={{0}} />, first among their \
 parent's children, and in scope in that parent's subtree only (inside a foreach, one per item); \
-written only by `bind` on a control (<Slider bind={{x}} />), read bare. Every local you bind or \
+written by `bind` on a control (<Slider bind={{x}} />) or by an effect (onClick={{x.set(p.id)}}, \
+x.reset(), x.toggle() for a BOOL), read bare. Every local you bind or \
 read must be declared, but its kind is usually told by the blok, so leave it out: a default \
 gives it (0 is an INT, 0.5 a FLOAT, "" a STRING, false a BOOL), else the task argument it is \
 passed to whole (deps.stage.move(x: x) gives `x` that argument's port), else the control bound \
@@ -72,7 +73,11 @@ queries.q.value.
 - A callback does exactly one thing: one task call, or one effect (listed under Functions). \
 A call names every argument: onClick={{deps.stage.move(x: x) into run}}. \
 Inside a callback, `event.<field>` is what triggered it (the fields are listed per callback prop). \
-Use the action's own argument names exactly. No sequences, no assignments.
+Use the action's own argument names exactly. No sequences, no assignments. \
+debounce={{300}} on an element waits until its callbacks stop firing that long \
+(debounce="blur": until focus leaves; debounce={{0}}: at once, as text inputs debounce by \
+default); throttle={{300}} runs them at most that often. A query re-runs once its variables \
+stay unchanged for its debounce (<query debounce={{0}} ...> for at once).
 - `into name` keeps the call's task as a task record (fields below): run.running, run.progress, \
 run.returns.<port>. A name belongs to exactly one call; derive state from it \
 (`variant={{run.args.position == p.id ? "default" : "outline"}}`) instead of keeping your own.

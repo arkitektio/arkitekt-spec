@@ -140,6 +140,8 @@ class PropSpec:
     description: str | None = None
     since: int = 0
     """The minor version of its catalog that added the prop; 0: there from the start."""
+    debounce: int | None = None
+    """A CALLBACK prop's default debounce in milliseconds; None: it runs at once."""
 
 
 @dataclass(frozen=True)
@@ -352,6 +354,9 @@ def _parse_components(
                     required=bool(prop.get("required", False)),
                     description=prop.get("description"),
                     since=int(prop.get("since") or 0),
+                    debounce=int(prop["debounce"])
+                    if prop.get("debounce") is not None
+                    else None,
                 )
             )
         version = raw.get("version")

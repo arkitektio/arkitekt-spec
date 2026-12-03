@@ -28,6 +28,7 @@ from arkitekt_spec.blok.bsx import (
     FOREACH,
     LEGACY_IMPLICIT_TEXTS,
     LIKE,
+    LOCAL_SUGAR,
     PICK_FUNCTION,
     REFETCH_FUNCTION,
     TEMPLATE_FUNCTION,
@@ -243,7 +244,11 @@ class _Printer:
             )
         if prop.util_call is not None:
             call = prop.util_call
-            sugar = self.pick_sugar(call) or self.query_sugar(call)
+            sugar = (
+                self.pick_sugar(call)
+                or self.query_sugar(call)
+                or self.local_sugar(call)
+            )
             if sugar is not None:
                 return f"{key}={{{sugar}}}"
             if (
@@ -329,6 +334,41 @@ class _Printer:
                     return None
                 variables.append(f"{variable.key}: {self.argument(variable, 0)}")
         return f"queries.{named.value_literal}.fetch_more({', '.join(variables)})"
+
+    def local_sugar(self, call: UtilCallInput) -> str | None:
+        """``local.set`` / ``local.reset`` / ``local.toggle`` as BSX writes them (``x.set(v)``), or
+        None when the call is not one the sugar spells."""
+        verb = next(
+            (verb for verb, name in LOCAL_SUGAR.items() if name == call.operation), None
+        )
+        arguments = call.arguments or ()
+        if verb is None or not arguments or arguments[0].key != "local":
+            return None
+        target = arguments[0].value_literal
+        if not isinstance(target, str) or any(
+            value is not None
+            for value in (
+                arguments[0].value_path,
+                arguments[0].util_call,
+                arguments[0].agent_call,
+                arguments[0].value_list,
+                arguments[0].value_dict,
+            )
+        ):
+            return None
+        parts = target.split(".")
+        if (
+            not all(_IDENTIFIER.fullmatch(part) for part in parts)
+            or parts[0] in self.vocabulary.reserved
+            or parts[0] in self.vocabulary.function_namespaces
+            or parts[0] in self.references
+        ):
+            return None
+        if verb != "set":
+            return f"{target}.{verb}()" if len(arguments) == 1 else None
+        if len(arguments) != 2 or arguments[1].key != "value":
+            return None
+        return f"{target}.set({self.argument(arguments[1], 0)})"
 
     def path(self, path: str) -> str:
         """``path`` as BSX writes it: one through declared dependencies (stored

@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 5,
+ "minor": 6,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -2686,12 +2686,48 @@
      "description": "Button text."
     },
     {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
      "key": "onClick",
      "port": {
       "kind": "CALLBACK"
      },
      "required": false,
      "description": "Runs when the button is clicked."
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
     },
     {
      "key": "size",
@@ -2850,6 +2886,42 @@
      },
      "required": false,
      "description": "CSS length, e.g. \"12rem\" or \"100%\"."
+    },
+    {
+     "key": "onClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the card is clicked.",
+     "since": 6
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the card is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
     },
     {
      "key": "padding",
@@ -6705,7 +6777,8 @@
       ]
      },
      "required": false,
-     "description": "Runs after each edit. Arguments may read event.value."
+     "description": "Runs once edits pause (300 ms; set debounce or throttle to change it). Arguments may read event.value.",
+     "debounce": 300
     },
     {
      "key": "bind",
@@ -6770,6 +6843,121 @@
      },
      "required": false,
      "description": "Stretch to the full width of the parent."
+    },
+    {
+     "key": "keys",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.",
+     "since": 6
+    },
+    {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onKeyDown",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.",
+     "since": 6
+    },
+    {
+     "key": "onKeyUp",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.",
+     "since": 6
+    },
+    {
+     "key": "onSubmit",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "value",
+        "kind": "STRING",
+        "description": "The text when Enter went down."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs on Enter. Arguments may read event.value.",
+     "since": 6
     },
     {
      "key": "placeholder",
@@ -9298,6 +9486,33 @@
      },
      "required": false,
      "description": "Runs when the row is clicked."
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the row is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
     }
    ]
   },
@@ -10105,6 +10320,24 @@
      "description": "Disables the control."
     },
     {
+     "key": "keys",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.",
+     "since": 6
+    },
+    {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
      "key": "onChange",
      "port": {
       "kind": "CALLBACK",
@@ -10117,7 +10350,89 @@
       ]
      },
      "required": false,
-     "description": "Runs after each edit. Arguments may read event.value."
+     "description": "Runs once edits pause (300 ms; set debounce or throttle to change it). Arguments may read event.value.",
+     "debounce": 300
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onKeyDown",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.",
+     "since": 6
+    },
+    {
+     "key": "onKeyUp",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.",
+     "since": 6
     },
     {
      "key": "placeholder",
@@ -12202,6 +12517,15 @@
      "description": "CSS length, e.g. \"12rem\" or \"100%\"."
     },
     {
+     "key": "keys",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.",
+     "since": 6
+    },
+    {
      "key": "margin",
      "port": {
       "kind": "STRING"
@@ -12240,6 +12564,150 @@
      },
      "required": false,
      "description": "CSS length, e.g. \"12rem\" or \"100%\"."
+    },
+    {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is clicked.",
+     "since": 6
+    },
+    {
+     "key": "onContextMenu",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs on a right click (the browser menu stays closed).",
+     "since": 6
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onKeyDown",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.",
+     "since": 6
+    },
+    {
+     "key": "onKeyUp",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onVisible",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs each time it scrolls into view: at the end of a list, it fetches more.",
+     "since": 6
     },
     {
      "key": "overflow",
@@ -12345,12 +12813,165 @@
      "description": "Render italic."
     },
     {
+     "key": "keys",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.",
+     "since": 6
+    },
+    {
      "key": "mono",
      "port": {
       "kind": "BOOL"
      },
      "required": false,
      "description": "Render in the monospace face."
+    },
+    {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is clicked.",
+     "since": 6
+    },
+    {
+     "key": "onContextMenu",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs on a right click (the browser menu stays closed).",
+     "since": 6
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onKeyDown",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.",
+     "since": 6
+    },
+    {
+     "key": "onKeyUp",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onVisible",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs each time it scrolls into view: at the end of a list, it fetches more.",
+     "since": 6
     },
     {
      "key": "size",
@@ -12502,12 +13123,165 @@
      "description": "Render italic."
     },
     {
+     "key": "keys",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.",
+     "since": 6
+    },
+    {
      "key": "mono",
      "port": {
       "kind": "BOOL"
      },
      "required": false,
      "description": "Render in the monospace face."
+    },
+    {
+     "key": "onBlur",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when focus leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is clicked.",
+     "since": 6
+    },
+    {
+     "key": "onContextMenu",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs on a right click (the browser menu stays closed).",
+     "since": 6
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onFocus",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when it, or something in it, gains focus.",
+     "since": 6
+    },
+    {
+     "key": "onKeyDown",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.",
+     "since": 6
+    },
+    {
+     "key": "onKeyUp",
+     "port": {
+      "kind": "CALLBACK",
+      "children": [
+       {
+        "key": "key",
+        "kind": "STRING",
+        "description": "The key, as the browser names it (Enter, Escape, a)."
+       },
+       {
+        "key": "shift",
+        "kind": "BOOL",
+        "description": "Shift was held."
+       },
+       {
+        "key": "ctrl",
+        "kind": "BOOL",
+        "description": "Control was held."
+       },
+       {
+        "key": "alt",
+        "kind": "BOOL",
+        "description": "Alt was held."
+       },
+       {
+        "key": "meta",
+        "kind": "BOOL",
+        "description": "Meta (Cmd) was held."
+       }
+      ]
+     },
+     "required": false,
+     "description": "Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
+    },
+    {
+     "key": "onVisible",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs each time it scrolls into view: at the end of a list, it fetches more.",
+     "since": 6
     },
     {
      "key": "size",
@@ -20145,6 +20919,33 @@
      },
      "required": false,
      "description": "Runs when the item is clicked."
+    },
+    {
+     "key": "onDoubleClick",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the item is double-clicked.",
+     "since": 6
+    },
+    {
+     "key": "onPointerEnter",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer enters it.",
+     "since": 6
+    },
+    {
+     "key": "onPointerLeave",
+     "port": {
+      "kind": "CALLBACK"
+     },
+     "required": false,
+     "description": "Runs when the pointer leaves it.",
+     "since": 6
     },
     {
      "key": "size",

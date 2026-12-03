@@ -68,6 +68,7 @@ from arkitekt_spec.actions import (
 )
 from arkitekt_spec.blok.bsx import (
     FETCH_MORE_FUNCTION,
+    LOCAL_SUGAR,
     PICK_FUNCTION,
     QUERY_SUGAR,
     TEXT_NODE,
@@ -75,6 +76,7 @@ from arkitekt_spec.blok.bsx import (
 )
 from arkitekt_spec.blok.catalogs import BlokView, blok_view, default_view, known_catalog
 from arkitekt_spec.blok.declared import (
+    DECLARATION_COMPONENTS,
     DEPENDENCIES_COMPONENT,
     LET_COMPONENT,
     LOCAL_COMPONENT,
@@ -111,9 +113,12 @@ from arkitekt_spec.blok.vocabulary import (
 from arkitekt_spec.declare.blok.infer import ArgPorts, ResolvedLocal, resolve_locals
 from arkitekt_spec.declare.blok.walk import (
     BIND_PROP,
+    BLUR,
+    DEBOUNCE_PROP,
     FOREACH_COMPONENT,
     FOREACH_ITEMS_PROP,
     FOREACH_KEY_PROP,
+    TIMING_PROPS,
     WHEN_PROP,
     Where,
     action_key_for,
@@ -169,6 +174,8 @@ def is_open(match: Match) -> bool:
 
 _KINDS = {kind.value: kind for kind in PortKind}
 _VERBS = {function: verb for verb, function in QUERY_SUGAR.items()}
+_LOCAL_EFFECTS = frozenset(LOCAL_SUGAR.values())
+_TOGGLE = LOCAL_SUGAR["toggle"]
 _COMPOUND_KINDS = frozenset({"DICT", "MODEL", "LIST", "UNION"})
 """Item kinds that are no scalar: a foreach over them is keyed by a stable field, not its position."""
 _OPAQUE_KINDS = frozenset({"STRUCTURE", "MEMORY_STRUCTURE", "INTERFACE", "UNION"})
@@ -1198,8 +1205,40 @@ class _Checker:
         self.check_host_part(node, ancestors)
         if node.component == PICKER_COMPONENT:
             self.check_picker(node)
+        if node.component not in DECLARATION_COMPONENTS:
+            self.check_timing(node)
         for prop in node.props or ():
             self.check_prop(node, prop, spec, scope)
+
+    def check_timing(self, node: ComponentNodeInput) -> None:
+        """``debounce`` / ``throttle``: literal milliseconds (``debounce="blur"`` too), one of them."""
+        given = [prop for prop in node.props or () if prop.key in TIMING_PROPS]
+        for prop in given:
+            value = prop.static_value
+            blur = prop.key == DEBOUNCE_PROP
+            fits = (
+                prop.dynamic_value is None
+                and prop.util_call is None
+                and prop.agent_call is None
+                and (
+                    (
+                        isinstance(value, int | float)
+                        and not isinstance(value, bool)
+                        and value >= 0
+                    )
+                    or (blur and value == BLUR)
+                )
+            )
+            if not fits:
+                self.add(
+                    "timing.value",
+                    node.id,
+                    key=prop.key,
+                    component=node.component,
+                    blur=', or "blur"' if blur else "",
+                )
+        if len({prop.key for prop in given}) == len(TIMING_PROPS):
+            self.add("timing.both", node.id, component=node.component)
 
     def check_catalog(
         self,
@@ -1248,7 +1287,7 @@ class _Checker:
                     detail=f"takes one run of text as its {spec.text_prop}, and no elements beside it",
                 )
         present = {prop.key for prop in node.props or ()}
-        known = {prop.key for prop in spec.props} | {WHEN_PROP}
+        known = {prop.key for prop in spec.props} | {WHEN_PROP, *TIMING_PROPS}
         unknown = sorted(present - known)
         if unknown:
             self.add(
@@ -1821,6 +1860,8 @@ class _Checker:
             self.check_query_effect(call, where)
         if call.operation == PICK_FUNCTION:
             self.check_pick(call, where)
+        if call.operation in _LOCAL_EFFECTS and top:
+            self.check_local_effect(call, where, scope)
         keys = {argument.key for argument in call.arguments or ()}
         unknown = sorted(
             key
@@ -1841,6 +1882,67 @@ class _Checker:
                 where.node.id,
                 function=call.operation,
                 detail=f"needs {', '.join(missing)}",
+            )
+
+    def check_local_effect(
+        self, call: UtilCallInput, where: Where, scope: Mapping[str, Binding]
+    ) -> None:
+        """``local.set`` / ``local.reset`` / ``local.toggle``: a declared local in scope (or a path
+        below one), named by a literal; toggle only of a BOOL."""
+        named = next(
+            (argument for argument in call.arguments or () if argument.key == "local"),
+            None,
+        )
+        if named is None:
+            return  # expr.arguments says it is missing
+        target = named.value_literal
+        if not isinstance(target, str) or any(
+            value is not None
+            for value in (
+                named.value_path,
+                named.util_call,
+                named.agent_call,
+                named.value_list,
+                named.value_dict,
+            )
+        ):
+            self.add(
+                "local.effect_target",
+                where.node.id,
+                function=call.operation,
+                target=_argument_what(named),
+                problem="which is not named by a literal",
+            )
+            return
+        root = target.split(".")[0]
+        binding = scope.get(root)
+        if not isinstance(binding, LocalBinding):
+            self.add(
+                "local.effect_target",
+                where.node.id,
+                function=call.operation,
+                target=target,
+                problem=(
+                    f"which is {_binding_what(root, binding, self.into)}, not a local"
+                    if root in scope
+                    else "which is no declared local in scope"
+                ),
+            )
+            return
+        self.bound_locals.add(binding.node)
+        if call.operation != _TOGGLE:
+            return
+        port = self.local_port(binding, target)
+        kind = (
+            kind_name(port.kind) if port is not None and port.kind is not None else None
+        )
+        if kind not in (None, "BOOL", "ANY"):
+            self.add(
+                "local.effect_kind",
+                where.node.id,
+                function=call.operation,
+                target=target,
+                kind=kind,
             )
 
     def check_query_effect(self, call: UtilCallInput, where: Where) -> None:
