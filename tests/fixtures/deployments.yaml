@@ -59,6 +59,7 @@ app_images:
       key: rekuest
       optional: false
       service: live.arkitekt.rekuest
+    settings: []
     size: 11834567890
     spec_version: 8.0.0
     states: []

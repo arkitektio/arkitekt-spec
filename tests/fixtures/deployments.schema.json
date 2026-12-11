@@ -429,6 +429,18 @@
           "title": "Allow Inactive",
           "type": "boolean"
         },
+        "definition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefinitionInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The demanded action in full, so a person can take it on (\"Do it myself\")."
+        },
         "demand": {
           "anyOf": [
             {
@@ -537,6 +549,19 @@
           "description": "The key of this dependency, when assigning you can reference this key to specify which agent_dependency you are assigning to.",
           "title": "Key",
           "type": "string"
+        },
+        "manual": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "False: never done by a person. Unset allows it.",
+          "title": "Manual"
         },
         "max_viable_instances": {
           "anyOf": [
@@ -3400,6 +3425,14 @@
           "title": "Requirements",
           "type": "array"
         },
+        "settings": {
+          "description": "The values the app needs at run time.",
+          "items": {
+            "$ref": "#/$defs/Setting"
+          },
+          "title": "Settings",
+          "type": "array"
+        },
         "size": {
           "anyOf": [
             {
@@ -4421,6 +4454,72 @@
         "ward"
       ],
       "title": "SearchAssignWidgetInput",
+      "type": "object"
+    },
+    "Setting": {
+      "description": "A value the app needs at run time (an API key, an endpoint), set by the user in Lok.\n\nAlso the marker that asks for it: ``key: Annotated[str, Setting(key=\"openai_api_key\")]``.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The value when none is bound.",
+          "title": "Default"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shown to the user.",
+          "title": "Description"
+        },
+        "key": {
+          "description": "The key the app looks the value up by.",
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the value is ('openai'): a value of this kind is bound to it on approval.",
+          "title": "Kind"
+        },
+        "optional": {
+          "default": false,
+          "description": "Whether the app still runs without it.",
+          "title": "Optional",
+          "type": "boolean"
+        },
+        "secret": {
+          "default": false,
+          "description": "Masked and write-only once set (an API key).",
+          "title": "Secret",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "Setting",
       "type": "object"
     },
     "SharedMemoryCapability": {
