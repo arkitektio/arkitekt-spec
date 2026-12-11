@@ -68,6 +68,7 @@ def build_action_dependency_input(
         demand=demand,
         optional=optional,
         allowInactive=allow_inactive,
+        definition=definition,
     )
 
 

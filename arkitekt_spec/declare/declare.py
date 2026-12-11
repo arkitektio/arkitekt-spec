@@ -225,6 +225,7 @@ class DeclaredAgentProtocol(Generic[Agent]):
         auto_resolvable: bool = False,
         description: str | None = None,
         allow_inactive: bool = True,
+        manual: bool = True,
     ) -> None:
         """Inspect the class and build every demand against ``structure_registry``.
 
@@ -239,11 +240,13 @@ class DeclaredAgentProtocol(Generic[Agent]):
                 automatically.
             description: What the protocol is for. Defaults to the class docstring.
             allow_inactive: Whether an inactive agent may satisfy it.
+            manual: False forbids a person doing it instead ("Do it myself").
         """
         self.func = func
         self.app = app
         self.description = description or func.__doc__
         self.allow_inactive = allow_inactive
+        self.manual = manual
         self.interface = interface_name(func)
         self.actions: dict[str, DeclaredAgentAction[Any, Any]] = {}
         self.states: dict[str, DeclaredAgentState] = {}
@@ -307,6 +310,7 @@ class DeclaredAgentProtocol(Generic[Agent]):
             minViableInstances=self.min,
             maxViableInstances=self.max,
             version=self.version,
+            manual=None if self.manual else False,
         )
 
 

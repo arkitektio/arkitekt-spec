@@ -753,6 +753,7 @@ class StructureRegistry(BaseModel):
         min: int | None = None,
         max: int | None = None,
         version: str | None = None,
+        manual: bool = True,
     ) -> "Callable[[type[T]], type[T]]":
         """Declare a protocol class: what this app demands of another app.
 
@@ -769,6 +770,7 @@ class StructureRegistry(BaseModel):
             min: Minimum viable number of matching agents.
             max: Maximum viable number of matching agents.
             version: The protocol's version.
+            manual: False forbids a person doing it instead ("Do it myself").
 
         Returns:
             A class decorator returning the class.
@@ -804,6 +806,7 @@ class StructureRegistry(BaseModel):
                     min=min,
                     max=max,
                     version=version,
+                    manual=manual,
                 ),
             )
             return cls

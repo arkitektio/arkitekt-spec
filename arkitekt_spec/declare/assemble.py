@@ -200,6 +200,7 @@ def _build_marked(registry: AppRegistry, kind: str, cls: type) -> None:
             min=mark.min,
             max=mark.max,
             version=mark.version,
+            manual=mark.manual,
         )(cls)
     else:
         registry.register_interactions(cls, getattr(mark, "declared_at", None))

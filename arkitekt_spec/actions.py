@@ -660,6 +660,10 @@ class ActionDependencyInput(ActionModel):
         description="Allow inactive nodes, defaults to true",
     )
     "Allow inactive nodes, defaults to true\nDefault: True"
+    definition: "DefinitionInput | None" = Field(
+        default=None,
+        description='The demanded action in full, so a person can take it on ("Do it myself").',
+    )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
     )
@@ -737,6 +741,10 @@ class AgentDependencyInput(ActionModel):
         serialization_alias="preferedInstances",
         default=None,
         description="The prefered amount of instances for the agent. This is used to identify the demand in the system.",
+    )
+    manual: bool | None = Field(
+        default=None,
+        description="False: never done by a person. Unset allows it.",
     )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
@@ -2159,6 +2167,7 @@ class ValidatorInput(ValidatorRules, ActionModel):
 
 ActionArgumentInput.model_rebuild()
 ActionDemandInput.model_rebuild()
+ActionDependencyInput.model_rebuild()
 AgentDependencyInput.model_rebuild()
 ArgPortFields.model_rebuild()
 ArgPortInput.model_rebuild()
