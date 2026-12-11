@@ -32,6 +32,7 @@ def is_local_var(
     """
 
     from arkitekt_spec.declare.agents.context import is_context
+    from arkitekt_spec.declare.settings import setting_of
     from arkitekt_spec.declare.state.predicate import (
         is_app_context,
         is_read_only_state,
@@ -40,7 +41,8 @@ def is_local_var(
     from arkitekt_spec.declare.task import is_task
 
     return (
-        is_context(type_, structure_registry)
+        setting_of(type_) is not None
+        or is_context(type_, structure_registry)
         or is_app_context(type_, structure_registry)
         or is_state(type_, structure_registry)
         or is_read_only_state(type_, structure_registry)

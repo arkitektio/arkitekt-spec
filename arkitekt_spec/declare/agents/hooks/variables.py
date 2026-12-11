@@ -13,6 +13,7 @@ from arkitekt_spec.declare.agents.context import prepare_context_variables
 from arkitekt_spec.declare.agents.errors import StateRequirementsNotMet
 from arkitekt_spec.declare.agents.types import BoundApp, resolve_clients
 from arkitekt_spec.declare.protocol.types import AnyFunction
+from arkitekt_spec.declare.settings import resolve_settings
 from arkitekt_spec.declare.state.utils import (
     prepare_appcontext,
     prepare_injected_variables,
@@ -70,6 +71,7 @@ class WithVariables:
         # take them. A hook runs for no task, so it cannot take a Task.
         injectable = list(self.app_context_variables.app_context_variables.keys())
         injectable += list(self.injected_variables.service_client_variables)
+        injectable += list(self.injected_variables.setting_variables)
         injectable += list(self.previous_state_variables)
         if self.injected_variables.task_variables:
             raise ValueError(
@@ -148,6 +150,13 @@ class WithVariables:
         kwargs.update(
             resolve_clients(
                 self.injected_variables.service_client_variables,
+                bound_app,
+                whose=f"{self.hook_kind} function {self.func.__name__}",
+            )
+        )
+        kwargs.update(
+            resolve_settings(
+                self.injected_variables.setting_variables,
                 bound_app,
                 whose=f"{self.hook_kind} function {self.func.__name__}",
             )

@@ -10,7 +10,7 @@ from arkitekt_spec.actions import (
     StateImplementationInput,
 )
 from arkitekt_spec.base import WireModel
-from arkitekt_spec.manifest import Requirement
+from arkitekt_spec.manifest import Requirement, Setting
 
 
 class InspectedAsset(AssetInput):
@@ -43,6 +43,9 @@ class Inspection(WireModel):
     )
     requirements: list[Requirement] = Field(
         default_factory=list, description="The services the app needs."
+    )
+    settings: list[Setting] = Field(
+        default_factory=list, description="The values the app needs at run time."
     )
     implementations: list[ImplementationInput] = Field(default_factory=list)
     states: list[StateImplementationInput] = Field(default_factory=list)

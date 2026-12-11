@@ -22,7 +22,7 @@ from arkitekt_spec.actions import (
 )
 from arkitekt_spec.base import WireModel, current_spec_version
 from arkitekt_spec.inspection import InspectedAsset, Inspection
-from arkitekt_spec.manifest import AppManifest, Requirement
+from arkitekt_spec.manifest import AppManifest, Requirement, Setting
 
 
 class AppDeclaration(WireModel):
@@ -31,6 +31,9 @@ class AppDeclaration(WireModel):
     manifest: AppManifest
     requirements: list[Requirement] = Field(
         default_factory=list, description="The services the app needs."
+    )
+    settings: list[Setting] = Field(
+        default_factory=list, description="The values the app needs at run time."
     )
     implementations: list[ImplementationInput] = Field(default_factory=list)
     states: list[StateImplementationInput] = Field(default_factory=list)
@@ -45,6 +48,7 @@ class AppDeclaration(WireModel):
             size=size,
             description=self.manifest.description,
             requirements=list(self.requirements),
+            settings=list(self.settings),
             implementations=list(self.implementations),
             states=list(self.states),
             locks=list(self.locks),

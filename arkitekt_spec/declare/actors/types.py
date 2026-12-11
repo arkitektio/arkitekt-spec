@@ -31,6 +31,7 @@ from arkitekt_spec.declare.definition.define import (
     AssignWidgetMap,
 )
 from arkitekt_spec.declare.protocol.types import AnyFunction
+from arkitekt_spec.manifest import Setting
 
 if TYPE_CHECKING:
     from arkitekt_spec.declare.structures.registry import StructureRegistry
@@ -80,6 +81,8 @@ class PreparedInjectedVariables:
     service_client_variables: dict[str, type] = field(default_factory=dict)
     task_variables: list[str] = field(default_factory=list)
     app_context_variables: dict[str, type] = field(default_factory=dict)
+    setting_variables: dict[str, Setting] = field(default_factory=dict)
+    """The setting each parameter asks for (``Annotated[str, Setting(...)]``)."""
 
     @property
     def count(self) -> int:
@@ -88,6 +91,7 @@ class PreparedInjectedVariables:
             len(self.service_client_variables)
             + len(self.task_variables)
             + len(self.app_context_variables)
+            + len(self.setting_variables)
         )
 
 

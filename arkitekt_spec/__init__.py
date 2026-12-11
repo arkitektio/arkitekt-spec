@@ -45,6 +45,7 @@ from arkitekt_spec.manifest import (
     UNKNOWN_AUTHOR,
     AppManifest,
     Requirement,
+    Setting,
 )
 from arkitekt_spec.release import (
     RELEASE_MEDIA_TYPE,
@@ -118,6 +119,7 @@ __all__ = [
     "Requirement",
     "RocmSelector",
     "Selector",
+    "Setting",
     "SharedMemoryCapability",
     "actions",
     "capability_adapter",

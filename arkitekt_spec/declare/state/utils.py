@@ -18,6 +18,7 @@ from arkitekt_spec.declare.definition.define import (
     is_nullable,
     is_tuple,
 )
+from arkitekt_spec.declare.settings import setting_of
 from arkitekt_spec.declare.state.predicate import (
     get_read_only_state_type,
     get_state_locks,
@@ -271,5 +272,10 @@ def prepare_injected_variables(
             key: annotation
             for key, annotation in annotations.items()
             if is_app_context(annotation, structure_registry)
+        },
+        setting_variables={
+            key: setting
+            for key, annotation in annotations.items()
+            if (setting := setting_of(annotation)) is not None
         },
     )

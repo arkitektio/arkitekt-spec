@@ -37,6 +37,29 @@ class Requirement(WireModel):
     )
 
 
+class Setting(WireModel):
+    """A value the app needs at run time (an API key, an endpoint), set by the user in Lok.
+
+    Also the marker that asks for it: ``key: Annotated[str, Setting(key="openai_api_key")]``.
+    """
+
+    key: str = Field(description="The key the app looks the value up by.")
+    kind: str | None = Field(
+        default=None,
+        description="What the value is ('openai'): a value of this kind is bound to it on approval.",
+    )
+    description: str | None = Field(default=None, description="Shown to the user.")
+    secret: bool = Field(
+        default=False, description="Masked and write-only once set (an API key)."
+    )
+    optional: bool = Field(
+        default=False, description="Whether the app still runs without it."
+    )
+    default: str | None = Field(
+        default=None, description="The value when none is bound."
+    )
+
+
 class AppManifest(WireModel):
     """The identity of one released version of an app."""
 
