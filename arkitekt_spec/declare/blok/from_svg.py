@@ -15,8 +15,8 @@ subset can draw and drops the rest, saying what it dropped:
   ``href`` chain is resolved into its attributes and stops;
 - paint on the root ``<svg>`` (``fill="none" stroke="currentColor"``, as icon sets
   write) moves to a ``G`` around the drawing, since the root takes no paint;
-- ``currentColor`` paints the ``color`` set around it, else ``ink``; an action logo, which paints only with
-  ``LOGO_PAINT_TOKENS``, has every colour mapped to the nearest token;
+- ``currentColor`` paints the ``color`` set around it, else ``ink``; every other colour paints
+  the nearest of ``LOGO_PAINT_TOKENS`` and is kept as that pen's tint (``fillTint``, ...);
 - masks, filters, patterns, images, markers, scripts and event handlers have no
   component and are dropped.
 
@@ -48,6 +48,7 @@ LOGO_KINDS = ("agent", "action")
 LOGO_COMPONENT = "Logo"
 """The one element of a logo blok: the drawing."""
 LOGO_PAINT_TOKENS = load_vocabulary().theme.logo_pens
+TINTS = load_vocabulary().theme.logo_tint_props
 """The pens a logo paints with: colours of the viewer's theme, never of the logo's own."""
 
 
@@ -65,6 +66,7 @@ def from_svg(
     kind: Literal["agent", "action"] = "agent",
     title: str | None = None,
     palette: Mapping[str, str] | None = None,
+    tints: bool = True,
     precision: int | None = None,
     strict: bool = False,
 ) -> str:
@@ -74,11 +76,13 @@ def from_svg(
         svg: The SVG document as text (``str`` or ``bytes``), or the path of a file.
             Text and path are told apart by type: a ``str`` is never read as a path.
         kind: ``agent`` (an agent's logo) or ``action`` (an action's): the ``<Blok kind>``.
-            Both paint with the pens only.
+            Both paint with the pens, tinted.
         title: The logo's title; the SVG's own ``<title>`` when left out.
         palette: Colours to paint with a pen, e.g. ``{"#0f172a": "ink"}``. Keys are
             any CSS colour, values ``LOGO_PAINT_TOKENS``; a colour it does not name goes
             to the nearest pen.
+        tints: Keep a colour the palette does not name as its pen's tint; ``False``
+            paints with the pens alone.
         precision: Round the numbers in ``d``, ``points`` and transforms to this many
             decimals, to fit a detailed drawing into the path data a logo may hold.
         strict: Raise on anything that would be dropped or approximated, instead of
@@ -106,6 +110,7 @@ def from_svg(
         root,
         action=True,
         palette=_palette(palette or {}),
+        tints=tints,
         precision=precision,
         strict=strict,
     )
@@ -628,12 +633,14 @@ class _Converter:
         *,
         action: bool,
         palette: Mapping[str, str],
+        tints: bool,
         precision: int | None,
         strict: bool,
     ) -> None:
         self.root = root
         self.action = action
         self.palette = palette
+        self.tints = tints
         self.precision = precision
         self.strict = strict
         self.warnings: list[str] = []
@@ -1213,9 +1220,12 @@ class _Converter:
         if token is None and not self.action:
             node.props[key] = value  # a logo keeps its own colours, as written
             return
+        tinted = token is None and self.tints
         if token is None:
             token = _token(colour)
         node.props[key] = token
+        if tinted and token != "none":
+            node.props[TINTS[key]] = _hex(colour)
         if colour[3] < 1 and token != "none":
             opacity = PAINTS[key]
             previous = _plain_number(node.props.get(opacity))

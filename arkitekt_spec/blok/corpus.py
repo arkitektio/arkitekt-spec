@@ -1251,6 +1251,21 @@ CHECKS: Sequence[Check] = (
         ("palette.logo_paint",),
     ),
     Check(
+        "a pen may carry a tint",
+        '<Blok kind="agent" context="logo"><Logo><Path d="M0 0" fill="brand" fillTint="#e63946" stroke="ink" strokeTint="oklch(0.6 0.2 27)" /></Logo></Blok>',
+        (),
+    ),
+    Check(
+        "a tint is a literal colour beside its pen",
+        '<Blok kind="agent" context="logo"><Logo><Path d="M0 0" fillTint="red" stroke="ink" strokeTint="#0af" /></Logo></Blok>',
+        ("palette.tint_alone", "palette.logo_tint"),
+    ),
+    Check(
+        "a tint needs a pen to fall back to",
+        '<Blok kind="agent" context="logo"><Logo><Path d="M0 0" fill="none" fillTint="#e63946" /></Logo></Blok>',
+        ("palette.tint_alone",),
+    ),
+    Check(
         "a panel says what it looks like",
         '<Blok kind="agent" context="panel"><logo title="Scope"><Circle cx="12" cy="12" r="7" /><Path d="M12 5v14" /></logo><Card><Text text="hi" /></Card></Blok>',
         (),

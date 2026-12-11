@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 6,
+ "minor": 7,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -24734,7 +24734,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -24769,6 +24769,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "onClick",
@@ -24820,7 +24829,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -24885,6 +24894,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -25079,7 +25097,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -25114,6 +25132,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "onClick",
@@ -25183,7 +25210,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -25248,6 +25275,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -25359,7 +25395,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -25396,6 +25432,15 @@
      "description": "Which parts of a self-intersecting shape are inside."
     },
     {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
+    },
+    {
      "key": "onClick",
      "port": {
       "kind": "CALLBACK"
@@ -25427,7 +25472,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -25492,6 +25537,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -25603,7 +25657,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -25640,6 +25694,15 @@
      "description": "Which parts of a self-intersecting shape are inside."
     },
     {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
+    },
+    {
      "key": "onClick",
      "port": {
       "kind": "CALLBACK"
@@ -25671,7 +25734,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -25736,6 +25799,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -26039,7 +26111,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -26076,6 +26148,15 @@
      "description": "Which parts of a self-intersecting shape are inside."
     },
     {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
+    },
+    {
      "key": "onClick",
      "port": {
       "kind": "CALLBACK"
@@ -26107,7 +26188,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -26172,6 +26253,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -26283,7 +26373,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -26318,6 +26408,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "onClick",
@@ -26359,7 +26458,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -26424,6 +26523,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -26535,7 +26643,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -26570,6 +26678,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "onClick",
@@ -26611,7 +26728,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -26676,6 +26793,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -26917,7 +27043,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -26952,6 +27078,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "height",
@@ -27039,7 +27174,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -27104,6 +27239,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",
@@ -27234,7 +27378,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "The colour at this stop: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "The colour at this stop: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "stopOpacity",
@@ -27253,6 +27397,15 @@
      },
      "required": false,
      "description": "The opacity at this stop, 0 to 1."
+    },
+    {
+     "key": "stopTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stop tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stopColor.",
+     "since": 7
     }
    ]
   },
@@ -27355,7 +27508,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Fill paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "fillOpacity",
@@ -27390,6 +27543,15 @@
      },
      "required": false,
      "description": "Which parts of a self-intersecting shape are inside."
+    },
+    {
+     "key": "fillTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Fill tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs fill.",
+     "since": 7
     },
     {
      "key": "fontFamily",
@@ -27457,7 +27619,7 @@
       "kind": "STRING"
      },
      "required": false,
-     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red (the viewer's pens), or url(#gradient)."
+     "description": "Stroke paint: ink, muted, brand, brand-strong, brand-soft, surface, none, success, warning, info, spectrum-violet, spectrum-blue, spectrum-cyan, spectrum-green, spectrum-yellow, spectrum-orange, spectrum-red, success-soft, warning-soft, info-soft, spectrum-violet-soft, spectrum-blue-soft, spectrum-cyan-soft, spectrum-green-soft, spectrum-yellow-soft, spectrum-orange-soft, spectrum-red-soft (the viewer's pens), or url(#gradient)."
     },
     {
      "key": "strokeDasharray",
@@ -27522,6 +27684,15 @@
      },
      "required": false,
      "description": "Stroke opacity, 0 to 1."
+    },
+    {
+     "key": "strokeTint",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Stroke tint: a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs stroke.",
+     "since": 7
     },
     {
      "key": "strokeWidth",

@@ -39,7 +39,7 @@ theme. A finding is an error (the blok is refused) or a warning (it is reported)
 - **Records.** Two call sites never share an ``into``.
 - **Literals.** A string literal on a ``BOOL``/``INT``/``FLOAT`` prop is refused.
 - **Theme.** A raw palette colour in a class is a warning naming the role; a logo paints with
-  the pens only; a scene's ``color`` is a colour role (a warning otherwise). A class outside
+  a pen, which a ``*Tint`` prop may colour with a literal colour; a scene's ``color`` is a colour role (a warning otherwise). A class outside
   the portable subset is a warning (``class.not_portable``).
 """
 
@@ -562,6 +562,7 @@ class _Checker:
         """The id of the root that says ``chrome="none"``, when it does."""
         self.into: set[str] = set()
         self.colour = _colour_pattern(self.vocabulary)
+        self.tint = re.compile(self.vocabulary.theme.logo_tint_pattern)
         self.declared: dict[str, DeclaredDependencies] = {}
         """The dependencies an agent blok declares itself, by key."""
 
@@ -1207,8 +1208,35 @@ class _Checker:
             self.check_picker(node)
         if node.component not in DECLARATION_COMPONENTS:
             self.check_timing(node)
+        if self.context == LOGO:
+            self.check_tints(node)
         for prop in node.props or ():
             self.check_prop(node, prop, spec, scope)
+
+    def check_tints(self, node: ComponentNodeInput) -> None:
+        """A tint is a literal colour beside its paint's pen, which is what remains without it."""
+        props = {prop.key: prop for prop in node.props or ()}
+        for paint, key in self.vocabulary.theme.logo_tint_props.items():
+            tint = props.get(key)
+            if tint is None:
+                continue
+            if not self.is_pen(props.get(paint)):
+                self.add(
+                    "palette.tint_alone",
+                    node.id,
+                    component=node.component,
+                    prop=key,
+                    paint=paint,
+                )
+            value = tint.static_value
+            if not isinstance(value, str) or not self.tint.match(value.strip()):
+                self.add(
+                    "palette.logo_tint",
+                    node.id,
+                    component=node.component,
+                    prop=key,
+                    value=value if isinstance(value, str) else _what(tint),
+                )
 
     def check_timing(self, node: ComponentNodeInput) -> None:
         """``debounce`` / ``throttle``: literal milliseconds (``debounce="blur"`` too), one of them."""
@@ -1663,6 +1691,17 @@ class _Checker:
             unportable = unportable_class(token, self.vocabulary)
             if unportable is not None:
                 self.add("class.not_portable", owner, token=token, what=unportable)
+
+    def is_pen(self, prop: ComponentPropInput | None) -> bool:
+        """A paint a tint may colour: a pen other than ``none``, or one bound (checked when drawn)."""
+        if prop is None:
+            return False
+        value = prop.static_value
+        if not isinstance(value, str):
+            return value is None
+        return (
+            value.strip() in self.vocabulary.theme.logo_pens and value.strip() != "none"
+        )
 
     def check_paint(self, node: ComponentNodeInput, key: str, value: str) -> None:
         paint = value.strip()

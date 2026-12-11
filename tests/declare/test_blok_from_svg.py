@@ -74,7 +74,12 @@ def nodes(tree: ComponentNodeInput) -> Iterator[ComponentNodeInput]:
 
 
 def props(node: ComponentNodeInput) -> dict[str, object]:
-    return {prop.key: prop.static_value for prop in node.props or ()}
+    """A node's props without its tints: what a viewer without logo colours sees."""
+    return {
+        prop.key: prop.static_value
+        for prop in node.props or ()
+        if not prop.key.endswith("Tint")
+    }
 
 
 def drawn(source: str, component: str) -> list[dict[str, object]]:
@@ -185,6 +190,18 @@ def test_hex_colours_become_the_nearest_pen_and_no_ids_are_printed() -> None:
         "brand-soft",
     ]
     register(source)
+
+
+def test_a_colour_is_kept_as_its_pens_tint_unless_tints_are_off() -> None:
+    shape = '<circle r="2" fill="#abcdef" stroke="currentColor" />'
+    (circle,) = [
+        n for n in nodes(bsx(convert(svg(shape))[0])) if n.component == "Circle"
+    ]
+    tints = {
+        p.key: p.static_value for p in circle.props or () if p.key.endswith("Tint")
+    }
+    assert tints == {"fillTint": "#abcdef"}
+    assert "Tint" not in convert(svg(shape), tints=False)[0]
 
 
 def test_entities_and_other_roots_are_refused() -> None:
