@@ -17,6 +17,8 @@ from arkitekt_spec.actions import (
     ImplementationInput,
     PlaceRequirementInput,
     RouteDeclarationInput,
+    RouteStateRequirementInput,
+    TeachingInput,
     ThingDesignInput,
     ThingSourceDesignInput,
 )
@@ -24,7 +26,15 @@ from arkitekt_spec.declare.blok.origin import declared_at
 from arkitekt_spec.declare.definition.demands import demand
 from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
 from arkitekt_spec.declare.markers import PROTOCOL, stamp
-from arkitekt_spec.declare.routes import Slot, Slots, at_of, route_of, unwrap
+from arkitekt_spec.declare.routes import (
+    Slot,
+    Slots,
+    Taught,
+    at_of,
+    route_of,
+    teaching_of,
+    unwrap,
+)
 from arkitekt_spec.declare.stamps import ProtocolMark
 
 #: The app every thing's builtins belong to (the server's).
@@ -324,3 +334,28 @@ def routes_of(function: object, places: Places) -> tuple[RouteDeclarationInput, 
             )
         )
     return tuple(found)
+
+
+def teaches_of(function: object, interface: str) -> TeachingInput | None:
+    """Its ``Teaching`` parameter: it teaches its agent the route between two slots."""
+    hints = _annotations(function)
+    found = {
+        key: requires
+        for key, annotation in hints.items()
+        if key != "return" and (requires := teaching_of(annotation)) is not None
+    }
+    if not found:
+        return None
+    if len(found) > 1:
+        raise ValueError(f"{interface}: it teaches one route, not {', '.join(found)}")
+    if hints.get("return") is not Taught:
+        raise ValueError(
+            f"{interface}: a teaching action returns Taught(handle, points)"
+        )
+    ((key, requires),) = found.items()
+    return TeachingInput(
+        port=key,
+        requires=tuple(
+            RouteStateRequirementInput.model_validate(r.model_dump()) for r in requires
+        ),
+    )

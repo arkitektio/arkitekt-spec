@@ -20,6 +20,9 @@ from dataclasses import dataclass
 
 from arkitekt_spec.declare.geometry import Extent, Seat, Within
 
+if typing.TYPE_CHECKING:
+    from arkitekt_spec.declare.task import StateRequirement
+
 
 class Slot:
     """A slot attribute. On a protocol (``Annotated[Slot, Extent(...)]``): the bound agent has a
@@ -123,6 +126,23 @@ class Trajectory(dict[str, str]):
         await moved.arrive.acall()
 
 
+class Teaching(dict[str, str]):
+    """A teaching action's parameter: the two slots to teach its agent the way between,
+    ``from_slot``/``to_slot`` (ids) and ``source``/``target`` (names). Return a
+    :class:`Taught`; the server records the route only when the task completes.
+    ``Annotated[Teaching, StateRequirement(...)]``: what the agent's own state must hold to
+    carry along it, shown before a run. It arrives as a plain dict."""
+
+
+class Taught(typing.NamedTuple):
+    """What a teaching action returns: its own name for the route (handed back when the route
+    is used) and, if it can, the poses it passes, each a row-major 4x4 (16 numbers) in its own frame
+    (meters, Y up), to draw."""
+
+    handle: str
+    points: list[list[float]] | None = None
+
+
 class MultiRoute:
     """A family of routes (``Route("arm", "opentrons.sample", "opentrons.rack[*]")``): ``racks[i]``
     is the route to member ``i``, bound when it is used."""
@@ -154,6 +174,18 @@ def route_of(annotation: object) -> tuple[Route, bool] | None:
     if isinstance(base, type) and issubclass(base, Trajectory):
         return route, False
     raise TypeError("A Route annotates a Trajectory or a MultiRoute parameter.")
+
+
+def teaching_of(annotation: object) -> tuple["StateRequirement", ...] | None:
+    """For a ``Teaching`` parameter: what the agent's state must hold to carry along it."""
+    from arkitekt_spec.declare.task import StateRequirement
+
+    base = unwrap(annotation)
+    if not (isinstance(base, type) and issubclass(base, Teaching)):
+        return None
+    if typing.get_origin(annotation) is not typing.Annotated:
+        return ()
+    return tuple(m for m in annotation.__metadata__ if isinstance(m, StateRequirement))  # type: ignore[attr-defined]
 
 
 def at_of(annotation: object) -> At | None:

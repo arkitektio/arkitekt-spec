@@ -3165,6 +3165,18 @@
           "default": null,
           "description": "The routes it moves things along: bound when used, shown as a forecast.",
           "title": "Routes"
+        },
+        "teaches": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TeachingInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set: it teaches its agent a route between two slots, recorded when its task completes."
         }
       },
       "required": [
@@ -4601,6 +4613,44 @@
       "title": "RouteDeclarationInput",
       "type": "object"
     },
+    "RouteStateRequirementInput": {
+      "additionalProperties": false,
+      "description": "What the mover's own state must hold to carry along a route it was taught.",
+      "properties": {
+        "operator": {
+          "$ref": "#/$defs/DescriptorOperator",
+          "description": "How the value at `path` compares."
+        },
+        "path": {
+          "description": "An RFC 6901 pointer into the state's value.",
+          "title": "Path",
+          "type": "string"
+        },
+        "state": {
+          "description": "The state's interface on the mover.",
+          "title": "State",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it is compared with.",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "state",
+        "path",
+        "operator"
+      ],
+      "title": "RouteStateRequirementInput",
+      "type": "object"
+    },
     "SearchAssignWidgetInput": {
       "additionalProperties": false,
       "description": "A search over a ward for STRUCTURE ports (or lists of them).",
@@ -5295,6 +5345,31 @@
         }
       },
       "title": "StringAssignWidgetInput",
+      "type": "object"
+    },
+    "TeachingInput": {
+      "additionalProperties": false,
+      "description": "An implementation that teaches its agent a route: recorded when its task completes.",
+      "properties": {
+        "port": {
+          "description": "The `Teaching` parameter: the two slots.",
+          "title": "Port",
+          "type": "string"
+        },
+        "requires": {
+          "default": [],
+          "description": "What its state must hold to carry along what it was taught.",
+          "items": {
+            "$ref": "#/$defs/RouteStateRequirementInput"
+          },
+          "title": "Requires",
+          "type": "array"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "title": "TeachingInput",
       "type": "object"
     },
     "TestTargetInput": {

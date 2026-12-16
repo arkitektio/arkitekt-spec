@@ -482,10 +482,10 @@ def _convert_object_to_port(
         ]
         return make(PortKind.UNION, children=tuple(children))
 
-    from arkitekt_spec.declare.routes import Trajectory
+    from arkitekt_spec.declare.routes import Teaching, Trajectory
 
-    if isinstance(cls, type) and issubclass(cls, Trajectory):
-        # A bound route travels as what its mover is handed: a dict of strings.
+    if isinstance(cls, type) and issubclass(cls, (Trajectory, Teaching)):
+        # A bound route, or two slots to teach, travels as a dict of strings.
         return make(PortKind.DICT, children=(recurse(str, "...", nullable=False),))
 
     if is_dict(cls):

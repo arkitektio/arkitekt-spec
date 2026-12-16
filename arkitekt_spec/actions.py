@@ -732,6 +732,33 @@ class RouteDeclarationInput(ActionModel):
     )
 
 
+class RouteStateRequirementInput(ActionModel):
+    """What the mover's own state must hold to carry along a route it was taught."""
+
+    state: str = Field(description="The state's interface on the mover.")
+    path: str = Field(description="An RFC 6901 pointer into the state's value.")
+    operator: DescriptorOperator = Field(
+        description="How the value at `path` compares."
+    )
+    value: Any | None = Field(default=None, description="What it is compared with.")
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+    )
+
+
+class TeachingInput(ActionModel):
+    """An implementation that teaches its agent a route: recorded when its task completes."""
+
+    port: str = Field(description="The `Teaching` parameter: the two slots.")
+    requires: tuple[RouteStateRequirementInput, ...] = Field(
+        default=(),
+        description="What its state must hold to carry along what it was taught.",
+    )
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+    )
+
+
 class AgentDependencyInput(ActionModel):
     """A dependency for a implementation. By defining dependencies, you can
     create a dependency graph for your implementations and actions"""
@@ -1860,6 +1887,10 @@ class ImplementationInput(ImplementationRules, ActionModel):
     routes: tuple[RouteDeclarationInput, ...] | None = Field(
         default=None,
         description="The routes it moves things along: bound when used, shown as a forecast.",
+    )
+    teaches: TeachingInput | None = Field(
+        default=None,
+        description="Set: it teaches its agent a route between two slots, recorded when its task completes.",
     )
     estimated_runtime: EstimatedRuntimeInput | None = Field(
         validation_alias=AliasChoices("estimated_runtime", "estimatedRuntime"),

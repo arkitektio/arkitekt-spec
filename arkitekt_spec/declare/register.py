@@ -76,6 +76,7 @@ from arkitekt_spec.declare.things import (
     place_requires_of,
     refuse_slot_parameters,
     routes_of,
+    teaches_of,
 )
 
 logger = logging.getLogger(__name__)
@@ -383,6 +384,8 @@ def register_func(
         declared_fits["place_requires"] = requirements
     if routes:
         declared_fits["routes"] = routes
+    if (teaches := teaches_of(function_or_actor, interface)) is not None:
+        declared_fits["teaches"] = teaches
 
     fits = _fits_of(function_or_actor, interface)
     if fits:
