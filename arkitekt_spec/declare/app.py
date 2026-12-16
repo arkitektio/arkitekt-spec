@@ -1308,6 +1308,9 @@ class AppRegistry(BaseModel):
             state_interface_classes=dict(self.state_interface_classes),
             registered_bloks=dict(self.registered_bloks),
             registered_assets=dict(self.registered_assets),
+            registered_slots=dict(self.registered_slots),
+            registered_footprint=self.registered_footprint,
+            default_effects=self.default_effects,
             root=self.root,
             declared_catalogs=dict(self.declared_catalogs),
             hooks_registry=HooksRegistry.model_construct(

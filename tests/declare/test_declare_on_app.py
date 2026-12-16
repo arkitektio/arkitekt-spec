@@ -11,6 +11,7 @@ import pytest
 from arkitekt_spec.declare.app import AppRegistry
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.errors import RegistryFrozenError
+from arkitekt_spec.declare.geometry import Extent, Pose
 from arkitekt_spec.declare.structures.errors import StructureDefinitionError
 
 
@@ -120,6 +121,20 @@ def test_a_snapshot_carries_the_protocols_in_maps_of_its_own() -> None:
     )
     with pytest.raises(RegistryFrozenError):
         snapshot.declare(app="lab")(Lab)
+
+
+def test_a_snapshot_registers_what_the_declaration_does() -> None:
+    """A run registers from its snapshot: slots and footprint included."""
+    registry = AppRegistry()
+    registry.footprint(Extent("40 cm", "45 cm", "40 cm"))
+    registry.slot("insert", pose=Pose("0 m", "25 cm", "10 cm"))
+
+    snapshot = registry.snapshot()
+
+    assert snapshot.to_registered_agent_input() == registry.to_registered_agent_input()
+    assert [slot.name for slot in snapshot.to_registered_agent_input().slots or ()] == [
+        "insert"
+    ]
 
 
 # --------------------------------------------------------------------------- #
