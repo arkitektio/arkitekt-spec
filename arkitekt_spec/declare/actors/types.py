@@ -16,6 +16,7 @@ from arkitekt_spec.actions import (
     Effects,
     Execution,
     FitsInput,
+    PlaceRequirementInput,
     PortGroupInput,
     TestTargetInput,
     ValidatorInput,
@@ -31,6 +32,7 @@ from arkitekt_spec.declare.definition.define import (
     AssignWidgetMap,
 )
 from arkitekt_spec.declare.protocol.types import AnyFunction
+from arkitekt_spec.declare.routes import Route
 from arkitekt_spec.manifest import Setting
 
 if TYPE_CHECKING:
@@ -83,6 +85,10 @@ class PreparedInjectedVariables:
     app_context_variables: dict[str, type] = field(default_factory=dict)
     setting_variables: dict[str, Setting] = field(default_factory=dict)
     """The setting each parameter asks for (``Annotated[str, Setting(...)]``)."""
+    route_variables: dict[str, tuple[Route, bool]] = field(default_factory=dict)
+    """The route each parameter declares, and whether it is a family (``MultiRoute``)."""
+    slot_variables: list[str] = field(default_factory=list)
+    """Parameters that are slots a person picks (``Annotated[Slot, ...]``): they get ``Slot(key)``."""
 
     @property
     def count(self) -> int:
@@ -92,6 +98,8 @@ class PreparedInjectedVariables:
             + len(self.task_variables)
             + len(self.app_context_variables)
             + len(self.setting_variables)
+            + len(self.route_variables)
+            + len(self.slot_variables)
         )
 
 
@@ -230,6 +238,8 @@ class RegisterConfig:
     """A formula for how long it runs, in seconds, that the action query filters and sorts by (:func:`~arkitekt_spec.declare.blok.parser.parse_estimated_runtime`)."""
     estimated_runtime_ui: str | None = None
     """A richer formula for the form only: any pure function, and the form's values too."""
+    place_requires: tuple[PlaceRequirementInput, ...] = ()
+    """Slots that must be filled before it runs (:func:`~arkitekt_spec.declare.things.filled`). A workflow only."""
     declared_at: Any = None
     """The app's line that declared the action (a ``DeclaredAt``): where its blok warnings point."""
 

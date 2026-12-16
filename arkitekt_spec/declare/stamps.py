@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, is_dataclass
 from dataclasses import dataclass as make_dataclass
 from typing import Literal, TypeVar, dataclass_transform, overload
 
+from arkitekt_spec.actions import ThingDesignInput
 from arkitekt_spec.declare.blok.origin import DeclaredAt, declared_at
 from arkitekt_spec.declare.markers import (
     CONTEXT,
@@ -64,6 +65,7 @@ class ProtocolMark:
     version: str | None = None
     declared_at: DeclaredAt | None = field(default=None, compare=False)
     manual: bool = True
+    thing: "ThingDesignInput | None" = None
 
 
 @dataclass(frozen=True)

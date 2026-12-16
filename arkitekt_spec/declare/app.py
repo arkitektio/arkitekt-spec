@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SkipValidation
 
 from arkitekt_spec.actions import (
     ASSET_SOURCE_MAX_LENGTH,
+    AgentSlotInput,
     ArgPortInput,
     AssetInput,
     AssetKind,
@@ -41,11 +42,13 @@ from arkitekt_spec.actions import (
     ImplementationInput,
     LockDefinitionInput,
     LockImplementationInput,
+    PlaceRequirementInput,
     PortGroupInput,
     PortKind,
     ReturnPortInput,
     StateImplementationInput,
     TestTargetInput,
+    ThingDesignInput,
     ValidatorInput,
     is_asset_source,
 )
@@ -97,6 +100,7 @@ from arkitekt_spec.declare.definition.catalogs import (
 )
 from arkitekt_spec.declare.definition.define import convert_object_to_argport
 from arkitekt_spec.declare.errors import AppContextError, RegistryFrozenError
+from arkitekt_spec.declare.geometry import Pose, Seat, Within
 from arkitekt_spec.declare.interactions import DeclaredInteractions
 from arkitekt_spec.declare.protocol.types import AnyState
 from arkitekt_spec.declare.provider import Provider
@@ -384,6 +388,7 @@ class AppRegistry(BaseModel):
     # --- bloks (formerly BlokRegistry) ---
     registered_bloks: dict[str, "BlokDeclaration"] = Field(default_factory=dict)
     registered_assets: dict[str, "AssetDeclaration"] = Field(default_factory=dict)
+    registered_slots: dict[str, AgentSlotInput] = Field(default_factory=dict)
     """The files the app brings itself, by name: a run uploads what the server lacks."""
     root: Path | None = Field(default=None, exclude=True)
     """The app's directory, which asset paths are relative to. The working directory when unset."""
@@ -448,6 +453,7 @@ class AppRegistry(BaseModel):
         max: int | None = None,
         version: str | None = None,
         manual: bool = True,
+        thing: ThingDesignInput | None = None,
     ) -> Callable[[type[T]], type[T]]:
         """Declare a protocol class: what this app demands of another app.
 
@@ -467,6 +473,7 @@ class AppRegistry(BaseModel):
             max: Maximum viable number of matching agents.
             version: The protocol's version.
             manual: False forbids a person doing it instead ("Do it myself").
+            thing: A thing is depended on: its design (``@thing``).
 
         Returns:
             A class decorator returning the class.
@@ -478,6 +485,7 @@ class AppRegistry(BaseModel):
             max=max,
             version=version,
             manual=manual,
+            thing=thing,
         )
 
         def decorate(cls: type[T]) -> type[T]:
@@ -898,6 +906,35 @@ class AppRegistry(BaseModel):
             )
         self.registered_bloks[name] = declaration
 
+    def slot(
+        self,
+        name: str,
+        *,
+        pose: Pose,
+        fit: Within | Seat | None = None,
+    ) -> None:
+        """Declare a slot of the agent: one place on it to put one thing ('in', 'tips').
+
+        Its pose is a contract: fixed relative to the agent's frame (where a person places it),
+        never moved by the agent. What the agent moves (a gripper) has no slot.
+
+        Args:
+            name: What requirements and ``place(slot=...)`` call it.
+            pose: Where a thing's base centre goes, in the agent's frame (Y up);
+                ``Pose()`` for its origin.
+            fit: What goes in: ``Within(Extent(...))`` whatever fits in the box,
+                ``Seat(Extent(...), "0.5 mm")`` what seats in it.
+                None: anything.
+        """
+        if name in self.registered_slots:
+            raise ValueError(f"The slot {name!r} is declared twice")
+        self.registered_slots[name] = AgentSlotInput(
+            name=name,
+            affine_matrix=pose.matrix(),
+            extent=tuple(fit.extent.as_list()) if fit else None,  # pyright: ignore[reportArgumentType]
+            seat_tolerance=fit.tolerance if isinstance(fit, Seat) else None,
+        )
+
     def register_asset(
         self,
         name: str,
@@ -1158,6 +1195,7 @@ class AppRegistry(BaseModel):
                 whatever the agent already has, rather than clearing it.
         """
         from arkitekt_spec.declare.definition.checks import check_agent_input
+        from arkitekt_spec.declare.things import with_model_refs
 
         # Passed only when there is one, so that an app declaring no description
         # (or no assets) leaves the field *unset* rather than sending an explicit
@@ -1169,12 +1207,17 @@ class AppRegistry(BaseModel):
             optional["description"] = description
         if self.registered_assets:
             optional["assets"] = self.get_declared_assets()
+        if self.registered_slots:
+            optional["slots"] = tuple(self.registered_slots.values())
         # What the port bloks of its actions read of the agent is declared by now.
         check_port_blok_reads(self)
         return check_agent_input(
             ImplementAgentInput(
                 name=name,
-                implementations=tuple(self.get_implementations()),
+                implementations=tuple(
+                    with_model_refs(implementation, self.registered_assets)
+                    for implementation in self.get_implementations()
+                ),
                 states=tuple(self.states.values()),
                 locks=tuple(self.get_locks()),
                 bloks=tuple(self.get_declared_bloks().values()),
@@ -1652,6 +1695,7 @@ class AppRegistry(BaseModel):
         dynamic_informs: bool = False,
         estimated_runtime: str | None = None,
         estimated_runtime_ui: str | None = None,
+        place_requires: list[PlaceRequirementInput] | None = None,
         declared_at: DeclaredAt | None = None,
     ) -> "WrappedFunction[P, R]":
         """Register a function as an action, as a plain call rather than a decorator.
@@ -1756,6 +1800,7 @@ class AppRegistry(BaseModel):
             dynamic_informs=dynamic_informs,
             estimated_runtime=estimated_runtime,
             estimated_runtime_ui=estimated_runtime_ui,
+            place_requires=place_requires,
             declared_at=declared_at,
         )
 

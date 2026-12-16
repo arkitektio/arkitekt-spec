@@ -218,7 +218,11 @@ def is_dependency_type(
     Without a registry nothing is: a protocol is a declaration on an app, not a
     property of the class.
     """
-    return structure_registry is not None and structure_registry.is_protocol(cls)
+    from arkitekt_spec.declare.routes import unwrap
+
+    return structure_registry is not None and structure_registry.is_protocol(
+        unwrap(cls)
+    )
 
 
 def is_interactions_type(
@@ -477,6 +481,12 @@ def _convert_object_to_port(
             for index, arg in enumerate(get_non_null_variants(cls))
         ]
         return make(PortKind.UNION, children=tuple(children))
+
+    from arkitekt_spec.declare.routes import Trajectory
+
+    if isinstance(cls, type) and issubclass(cls, Trajectory):
+        # A bound route travels as what its mover is handed: a dict of strings.
+        return make(PortKind.DICT, children=(recurse(str, "...", nullable=False),))
 
     if is_dict(cls):
         child = recurse(get_dict_value_cls(cls), "...", nullable=False)

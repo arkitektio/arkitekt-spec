@@ -32,6 +32,7 @@ def is_local_var(
     """
 
     from arkitekt_spec.declare.agents.context import is_context
+    from arkitekt_spec.declare.routes import route_of, slot_param_of
     from arkitekt_spec.declare.settings import setting_of
     from arkitekt_spec.declare.state.predicate import (
         is_app_context,
@@ -42,6 +43,8 @@ def is_local_var(
 
     return (
         setting_of(type_) is not None
+        or route_of(type_) is not None
+        or slot_param_of(type_) is not None
         or is_context(type_, structure_registry)
         or is_app_context(type_, structure_registry)
         or is_state(type_, structure_registry)

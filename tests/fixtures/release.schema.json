@@ -637,6 +637,22 @@
           "description": "The prefered amount of instances for the agent. This is used to identify the demand in the system.",
           "title": "Prefered Instances"
         },
+        "slots": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SlotDemandInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slots the bound agent must have (protocol `Slot`/`Slots` attributes).",
+          "title": "Slots"
+        },
         "state_dependencies": {
           "anyOf": [
             {
@@ -652,6 +668,18 @@
           "default": null,
           "description": "The named state requirements of the agent \u2014 each a slot key plus the demand the agent's state must satisfy.",
           "title": "State Dependencies"
+        },
+        "thing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThingDesignInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A thing (kind THING) is depended on: its design. Left unset otherwise."
         },
         "version": {
           "anyOf": [
@@ -3015,6 +3043,22 @@
           "description": "The params of the implementation. This is used to pass parameters to the implementation",
           "title": "Params"
         },
+        "place_requires": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PlaceRequirementInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where its dependencies must be before it runs: a thing in a slot, a slot filled. Unmet holds the task.",
+          "title": "Place Requires"
+        },
         "provenance_audience": {
           "anyOf": [
             {
@@ -3030,6 +3074,38 @@
           "default": null,
           "description": "The downstream service(s) the provenance token should be scoped to (the token's `aud`). If omitted, Rekuest derives the audience from the structures the assignment acts on.",
           "title": "Provenance Audience"
+        },
+        "routes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RouteDeclarationInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The routes it moves things along: bound when used, shown as a forecast.",
+          "title": "Routes"
+        },
+        "slot_params": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SlotParamInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slots a person picks when assigning it (a workflow's `Slot` parameters).",
+          "title": "Slot Params"
         }
       },
       "required": [
@@ -3569,6 +3645,70 @@
       ],
       "title": "OptionKey",
       "type": "string"
+    },
+    "PlaceRequirementInput": {
+      "description": "Where something must be before an implementation runs. Unmet holds the task.",
+      "properties": {
+        "kind": {
+          "description": "AT: the thing is in the slot; FILLED: the slot is filled with the label.",
+          "enum": [
+            "AT",
+            "FILLED"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "FILLED: what fills it.",
+          "title": "Label"
+        },
+        "owner": {
+          "description": "Whose slot: a dependency key, `self` (the agent that runs it), or a slot param (then no `slot`).",
+          "title": "Owner",
+          "type": "string"
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The slot's name; none when `owner` is a slot param.",
+          "title": "Slot"
+        },
+        "thing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "AT: the dependency key of the thing.",
+          "title": "Thing"
+        }
+      },
+      "required": [
+        "kind",
+        "owner"
+      ],
+      "title": "PlaceRequirementInput",
+      "type": "object"
     },
     "PortGroupInput": {
       "additionalProperties": false,
@@ -4369,6 +4509,46 @@
       "title": "RocmSelector",
       "type": "object"
     },
+    "RouteDeclarationInput": {
+      "additionalProperties": false,
+      "description": "A route an implementation moves things along, over its dependency keys. Bound when used.",
+      "properties": {
+        "key": {
+          "description": "The route parameter.",
+          "title": "Key",
+          "type": "string"
+        },
+        "mover": {
+          "description": "The dependency that carries.",
+          "title": "Mover",
+          "type": "string"
+        },
+        "multi": {
+          "default": false,
+          "description": "A family of routes (`MultiRoute`).",
+          "title": "Multi",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "'<dependency>.<slot>', or a slot param ('bench').",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "description": "The same; a family member as 'rack[*]'.",
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "mover",
+        "source",
+        "target"
+      ],
+      "title": "RouteDeclarationInput",
+      "type": "object"
+    },
     "SearchAssignWidgetInput": {
       "additionalProperties": false,
       "description": "A search over a ward for STRUCTURE ports (or lists of them).",
@@ -4627,6 +4807,98 @@
         }
       },
       "title": "SliderAssignWidgetInput",
+      "type": "object"
+    },
+    "SlotDemandInput": {
+      "additionalProperties": false,
+      "description": "A slot the agent bound to a dependency must have.",
+      "properties": {
+        "extent": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Takes something this big: [x, y, z] in meters.",
+          "title": "Extent"
+        },
+        "family": {
+          "default": false,
+          "description": "A family of slots (`Slots`).",
+          "title": "Family",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "'sample'; a family's 'rack' matches 'rack[0]', \u2026",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SlotDemandInput",
+      "type": "object"
+    },
+    "SlotParamInput": {
+      "additionalProperties": false,
+      "description": "A slot a person picks when assigning a workflow: its `Slot` parameter.",
+      "properties": {
+        "extent": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Takes something this big: [x, y, z] in meters (besides what the workflow puts there).",
+          "title": "Extent"
+        },
+        "key": {
+          "description": "The parameter: what requirements and routes name.",
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "SlotParamInput",
       "type": "object"
     },
     "StateAccessorInput": {
@@ -5074,6 +5346,125 @@
         }
       },
       "title": "TestTargetInput",
+      "type": "object"
+    },
+    "ThingDesignInput": {
+      "additionalProperties": false,
+      "description": "A depended-on thing's design: shown when binding one, never matched.",
+      "properties": {
+        "footprint": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[x, y, z] in meters: the box it takes, its origin the base centre. Read from its model when it has one.",
+          "title": "Footprint"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Filters pickers ('holder').",
+          "title": "Label"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How it looks: a 3D model's 'sha256:' ref.",
+          "title": "Model"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThingSourceDesignInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to get one."
+        }
+      },
+      "title": "ThingDesignInput",
+      "type": "object"
+    },
+    "ThingSourceDesignInput": {
+      "additionalProperties": false,
+      "description": "How to get a thing: print it, or order it.",
+      "properties": {
+        "part": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The vendor's part number.",
+          "title": "Part"
+        },
+        "print": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What to print it from: an https link or a 'sha256:' ref.",
+          "title": "Print"
+        },
+        "vendor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who sells it.",
+          "title": "Vendor"
+        }
+      },
+      "title": "ThingSourceDesignInput",
       "type": "object"
     },
     "UtilCallInput": {

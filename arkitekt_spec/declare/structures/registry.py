@@ -17,6 +17,7 @@ from typing import (
 )
 
 if TYPE_CHECKING:
+    from arkitekt_spec.actions import ThingDesignInput
     from arkitekt_spec.declare.agents.types import BoundApp
     from arkitekt_spec.declare.declare import DeclaredAgentProtocol
     from arkitekt_spec.declare.interactions import DeclaredInteractions
@@ -754,6 +755,7 @@ class StructureRegistry(BaseModel):
         max: int | None = None,
         version: str | None = None,
         manual: bool = True,
+        thing: "ThingDesignInput | None" = None,
     ) -> "Callable[[type[T]], type[T]]":
         """Declare a protocol class: what this app demands of another app.
 
@@ -771,6 +773,7 @@ class StructureRegistry(BaseModel):
             max: Maximum viable number of matching agents.
             version: The protocol's version.
             manual: False forbids a person doing it instead ("Do it myself").
+            thing: A thing is depended on: its design (``declare_thing``).
 
         Returns:
             A class decorator returning the class.
@@ -807,6 +810,7 @@ class StructureRegistry(BaseModel):
                     max=max,
                     version=version,
                     manual=manual,
+                    thing=thing,
                 ),
             )
             return cls

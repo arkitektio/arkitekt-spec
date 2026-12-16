@@ -42,12 +42,15 @@ def prepare_dependency_variables(
     sig = inspect.signature(function)
     parameters = sig.parameters
 
-    depedency_variables: dict[str, str] = {}
+    depedency_variables: dict[str, Any] = {}
+
+    from arkitekt_spec.declare.routes import unwrap
 
     for key, value in parameters.items():
         cls = value.annotation
         if is_dependency_type(cls, structure_registry):
-            depedency_variables[key] = cls
+            # `Annotated[Holder, At(...)]` is a dependency on Holder.
+            depedency_variables[key] = unwrap(cls)
 
     returns = sig.return_annotation
 

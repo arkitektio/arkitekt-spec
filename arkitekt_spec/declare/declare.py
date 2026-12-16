@@ -26,8 +26,10 @@ from arkitekt_spec.actions import (
     AgentDependencyInput,
     DefinitionInput,
     ReturnPortInput,
+    SlotDemandInput,
     StateDefinitionInput,
     StateDependencyInput,
+    ThingDesignInput,
 )
 from arkitekt_spec.declare.definition.define import (
     convert_object_to_returnport,
@@ -50,6 +52,7 @@ from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.definition.policy import CallPolicy, get_call_policy, policy
 from arkitekt_spec.declare.definition.utils import interface_name
 from arkitekt_spec.declare.protocol.types import AnyFunction
+from arkitekt_spec.declare.routes import slot_demand_of
 from arkitekt_spec.declare.structures.registry import StructureRegistry
 
 P = ParamSpec("P")
@@ -226,6 +229,7 @@ class DeclaredAgentProtocol(Generic[Agent]):
         description: str | None = None,
         allow_inactive: bool = True,
         manual: bool = True,
+        thing: ThingDesignInput | None = None,
     ) -> None:
         """Inspect the class and build every demand against ``structure_registry``.
 
@@ -241,15 +245,18 @@ class DeclaredAgentProtocol(Generic[Agent]):
             description: What the protocol is for. Defaults to the class docstring.
             allow_inactive: Whether an inactive agent may satisfy it.
             manual: False forbids a person doing it instead ("Do it myself").
+            thing: A thing is depended on: its design.
         """
         self.func = func
         self.app = app
+        self.thing = thing
         self.description = description or func.__doc__
         self.allow_inactive = allow_inactive
         self.manual = manual
         self.interface = interface_name(func)
         self.actions: dict[str, DeclaredAgentAction[Any, Any]] = {}
         self.states: dict[str, DeclaredAgentState] = {}
+        self.slots: list[SlotDemandInput] = []
         self.auto_resolvable = auto_resolvable
         self.min = min
         self.max = max
@@ -261,6 +268,18 @@ class DeclaredAgentProtocol(Generic[Agent]):
         # state shape, so the annotation has to be a class of its own.
         for dependency_key, annotation in type_hints.items():
             if dependency_key.startswith("_") or get_origin(annotation) is ClassVar:
+                continue
+
+            # `Slot`/`Slots` attributes demand slots of the bound agent, not states.
+            if (demand := slot_demand_of(annotation)) is not None:
+                family, extent = demand
+                self.slots.append(
+                    SlotDemandInput(
+                        name=dependency_key,
+                        extent=(extent.x, extent.y, extent.z) if extent else None,
+                        family=family,
+                    )
+                )
                 continue
 
             state_cls = unwrap_annotated(annotation)
@@ -311,6 +330,9 @@ class DeclaredAgentProtocol(Generic[Agent]):
             maxViableInstances=self.max,
             version=self.version,
             manual=None if self.manual else False,
+            # Only when set: the declaration is dumped exclude_unset.
+            **({"thing": self.thing} if self.thing is not None else {}),
+            **({"slots": tuple(self.slots)} if self.slots else {}),
         )
 
 

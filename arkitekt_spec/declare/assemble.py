@@ -201,6 +201,7 @@ def _build_marked(registry: AppRegistry, kind: str, cls: type) -> None:
             max=mark.max,
             version=mark.version,
             manual=mark.manual,
+            thing=mark.thing,
         )(cls)
     else:
         registry.register_interactions(cls, getattr(mark, "declared_at", None))
@@ -303,7 +304,7 @@ def assemble(
         wanted = set(methods)
         return [entry for entry in entries if entry.method in wanted]
 
-    for entry in entries_of(("declare_ui_catalog", "register_asset")):
+    for entry in entries_of(("declare_ui_catalog", "register_asset", "slot")):
         attempt(
             entry.describe(), entry.declared_at, lambda e=entry: _replay(registry, e)
         )
