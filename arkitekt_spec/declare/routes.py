@@ -1,7 +1,8 @@
 """Slots, places and routes (RFC-2): where things must be, and how they move between slots.
 
 A protocol demands slots of the agent bound to it (``sample: Annotated[Slot, Extent(...)]``,
-a family ``rack: Slots``). A thing parameter says where it must be first (``Annotated[Holder,
+a family ``rack: Slots``); a thing design declares its own (``holder: Annotated[Slot, Pose(...),
+Seat(...)]``), demanded of the thing bound to it. A thing parameter says where it must be first (``Annotated[Holder,
 At("opentrons.sample")]``). A route parameter (``Annotated[Trajectory, Route("arm",
 "opentrons.sample", "microscope.stage")]``) is never an argument: it is bound when it is used::
 
@@ -17,22 +18,13 @@ import typing
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 
-from arkitekt_spec.declare.geometry import Extent
+from arkitekt_spec.declare.geometry import Extent, Seat, Within
 
 
 class Slot:
-    """A slot (``Annotated[Slot, Extent(...)]``: one that takes something this big).
-
-    On a protocol, an attribute: the agent bound to it has a slot of that name. On a workflow, a
-    parameter: a person picks one when assigning it (never picked for them), one that fits what
-    goes there (``At("bench")``). The workflow receives it with that key.
-    """
-
-    def __init__(self, key: str) -> None:
-        self.key = key
-
-    def __repr__(self) -> str:
-        return f"Slot({self.key!r})"
+    """A slot attribute. On a protocol (``Annotated[Slot, Extent(...)]``): the bound agent has a
+    slot of that name, at least that big. On a thing (``Annotated[Slot, Pose(...), Seat(...)]``):
+    the same of the bound thing, and one made from the design gets it at that pose."""
 
 
 class Slots:
@@ -41,8 +33,8 @@ class Slots:
 
 @dataclass(frozen=True)
 class At:
-    """Where a thing parameter must be before the run: a slot parameter (``'bench'``) or a
-    dependency's slot (``'opentrons.sample'``). Unmet holds the task."""
+    """Where a thing parameter must be before the run: a dependency's slot
+    (``'bench.holder'``). Unmet holds the task."""
 
     place: str
 
@@ -176,24 +168,14 @@ def unwrap(annotation: object) -> object:
     return annotation
 
 
-def slot_param_of(annotation: object) -> tuple[Extent | None] | None:
-    """For a workflow parameter: whether it is a slot a person picks, and what it must take."""
-    base = unwrap(annotation)
-    if base is Slots:
-        raise TypeError(
-            "A family of slots is a protocol's (`Slots`), never a parameter."
-        )
-    if base is not Slot:
-        return None
-    return (_meta(annotation, Extent),)
-
-
 def slot_demand_of(annotation: object) -> tuple[bool, Extent | None] | None:
-    """For a protocol attribute: whether it demands a slot family, and what each must take."""
+    """For a protocol or thing attribute: whether it demands a slot family, and what each must
+    take (its ``Extent``, or its fit's)."""
     base = unwrap(annotation)
     if base not in (Slot, Slots):
         return None
-    return base is Slots, _meta(annotation, Extent)
+    fit = _meta(annotation, Within) or _meta(annotation, Seat)
+    return base is Slots, _meta(annotation, Extent) or (fit.extent if fit else None)
 
 
 def trajectory(route: Route, multi: bool) -> Trajectory | MultiRoute:

@@ -74,8 +74,8 @@ from arkitekt_spec.declare.structures.registry import StructureRegistry
 from arkitekt_spec.declare.things import (
     Places,
     place_requires_of,
+    refuse_slot_parameters,
     routes_of,
-    slot_params_of,
 )
 
 logger = logging.getLogger(__name__)
@@ -278,6 +278,7 @@ def register_func(
     interface = config.interface or config.key or interface_name(function_or_actor)
 
     _warn_if_cancel_cannot_stop(function_or_actor, config)
+    refuse_slot_parameters(function_or_actor, interface)
 
     if actifier is not None:
         definition, implementation_details, _ = actifier(
@@ -370,11 +371,9 @@ def register_func(
 
     declared_fits: dict[str, Any] = {}
     workflow = config.execution == Execution.WORKFLOW
-    slot_params = slot_params_of(function_or_actor, interface, workflow)
     places = Places(
         interface=interface,
         dependencies=frozenset(dependency.key for dependency in dependencies),
-        slot_params=frozenset(param.key for param in slot_params),
         workflow=workflow,
     )
     requirements = place_requires_of(function_or_actor, places, config.place_requires)
@@ -384,8 +383,6 @@ def register_func(
         declared_fits["place_requires"] = requirements
     if routes:
         declared_fits["routes"] = routes
-    if slot_params:
-        declared_fits["slot_params"] = slot_params
 
     fits = _fits_of(function_or_actor, interface)
     if fits:
@@ -627,8 +624,8 @@ def declare_implementation(
             ``estimated_runtime``, which it requires: any pure function, and the form's
             values too. The two can disagree.
         place_requires: Slots that must be filled before it runs
-            (``[filled("opentrons.tips", "tips")]``), over its dependency keys or rooms.
-            Unmet holds the task. A workflow only; where a thing must be is ``At`` on its
+            (``[filled("self.tips", "tips")]``): its own slots, and a workflow's also its
+            dependencies'. Unmet holds the task. Where a thing must be is ``At`` on its
             parameter.
     Returns:
         The wrapped function, or a decorator producing it.

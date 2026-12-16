@@ -51,6 +51,7 @@ from arkitekt_spec.declare.definition.dependencies import (
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.definition.policy import CallPolicy, get_call_policy, policy
 from arkitekt_spec.declare.definition.utils import interface_name
+from arkitekt_spec.declare.geometry import Pose
 from arkitekt_spec.declare.protocol.types import AnyFunction
 from arkitekt_spec.declare.routes import slot_demand_of
 from arkitekt_spec.declare.structures.registry import StructureRegistry
@@ -272,6 +273,13 @@ class DeclaredAgentProtocol(Generic[Agent]):
 
             # `Slot`/`Slots` attributes demand slots of the bound agent, not states.
             if (demand := slot_demand_of(annotation)) is not None:
+                if self.thing is None and any(
+                    isinstance(m, Pose) for m in getattr(annotation, "__metadata__", ())
+                ):
+                    raise DefinitionError(
+                        f"{func.__qualname__}.{dependency_key}: a slot's pose is its owner's "
+                        "(`app.slot(...)`, or a thing's attribute), never a protocol's"
+                    )
                 family, extent = demand
                 self.slots.append(
                     SlotDemandInput(

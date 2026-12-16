@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 7,
+ "minor": 8,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -24547,6 +24547,40 @@
      "description": "Whether the node is visible. Hiding a node hides everything beneath it."
     }
    ]
+  },
+  {
+   "name": "Printable",
+   "group": "scene",
+   "description": "A part to make: draws its children (what the part looks like) and lists the part beside the scene, its file to download.",
+   "context": "SCENE",
+   "children_context": null,
+   "inherits_context": false,
+   "accepts_children": true,
+   "downstream_of": [
+    "Scene",
+    "Space"
+   ],
+   "not_downstream_of": [],
+   "text_prop": null,
+   "props": [
+    {
+     "key": "file",
+     "port": {
+      "kind": "ASSET"
+     },
+     "required": true,
+     "description": "The file to make the part from: a CAD asset its app registered (STEP, STL or 3MF), as in `{self.assets.holder_step}`."
+    },
+    {
+     "key": "label",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "What the part is called in the list of parts to make. Defaults to the asset's name."
+    }
+   ],
+   "since": 8
   },
   {
    "name": "Logo",

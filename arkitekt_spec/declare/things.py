@@ -2,44 +2,35 @@
 
 ``@thing`` (or ``declare_thing``) makes a protocol: annotate an action's parameter with it, and whoever
 runs the action binds a real thing (an agent of kind THING). Its design is shown when
-binding, never matched. ``holder.place(...)`` reports where it is now.
+binding; its slots are demanded of it. A thing sits only in a slot of an agent or of another
+thing (``holder.place(on=..., slot=...)``); a room holds only frames, placed by a person.
 """
 
 import inspect
 import typing
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
 from arkitekt_spec.actions import (
+    AgentSlotInput,
     ImplementationInput,
     PlaceRequirementInput,
     RouteDeclarationInput,
-    SlotParamInput,
     ThingDesignInput,
     ThingSourceDesignInput,
 )
 from arkitekt_spec.declare.blok.origin import declared_at
 from arkitekt_spec.declare.definition.demands import demand
-from arkitekt_spec.declare.geometry import Extent, footprint_of
+from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
 from arkitekt_spec.declare.markers import PROTOCOL, stamp
-from arkitekt_spec.declare.routes import at_of, route_of, slot_param_of
+from arkitekt_spec.declare.routes import Slot, Slots, at_of, route_of, unwrap
 from arkitekt_spec.declare.stamps import ProtocolMark
-
-if TYPE_CHECKING:
-    from arkitekt_spec.declare.app import AssetDeclaration
 
 #: The app every thing's builtins belong to (the server's).
 THING_APP = "rekuest.thing"
 
 T = TypeVar("T")
-
-
-@dataclass(frozen=True)
-class Print:
-    """Print it from this: an https link or a ``sha256:`` ref."""
-
-    file: str
 
 
 @dataclass(frozen=True)
@@ -54,14 +45,8 @@ class Thing:
     """What every thing does: say where it is now."""
 
     @demand(app=THING_APP, key="place", match_ports=False)
-    def place(
-        self,
-        room: str | None = None,
-        slot: str | None = None,
-        on: str | None = None,
-        pose: list[list[float]] | None = None,
-    ) -> None:
-        """Say where it is: in a slot of ``on`` (an agent's id) or of the room, on an agent, or at a pose."""
+    def place(self, on: str, slot: str) -> None:
+        """Say where it is: in the slot ``slot`` of ``on`` (an agent's or a thing's id)."""
         ...
 
     @demand(app=THING_APP, key="depart", match_ports=False)
@@ -84,30 +69,41 @@ class Thing:
 def thing(
     *,
     label: str | None = None,
-    model: str | None = None,
-    source: Print | Vendor | None = None,
+    reference: str | None = None,
+    source: Vendor | None = None,
     footprint: Extent | None = None,
 ) -> Callable[[type[T]], type[T]]:
-    """Declare a subclass of :class:`Thing` as a thing an action depends on.
+    """Declare a subclass of :class:`Thing` as a thing an action depends on: what must hold
+    of it, not how it looks (a real one's look is its own).
 
     Its docstring is its description, part of its design.
 
     Args:
         label: Filters pickers ('holder').
-        model: How it looks: the name of a 3D model asset the app registers, or a
-            ``sha256:`` ref.
-        source: How to get one: ``Print(...)`` or ``Vendor(...)``.
-        footprint: The box it takes, checked against the slots it goes in.
+        reference: One way to make it: the name of a scene blok the app registers
+            (``app.blok``), its parts to make marked ``<Printable file=...>``. Shown only.
+        source: Where to order one: ``Vendor(...)``.
+        footprint: The box it takes, its origin the base centre.
+
+    Its ``Slot`` attributes are its slots, each with its pose in its frame and its fit
+    (``holder: Annotated[Slot, Pose(y="90 cm"), Seat(SBS, "0.5 mm")]``): the thing bound to
+    it must have them (by name, at least that big), and one made from it gets them.
 
     Examples:
         ::
 
-            @thing(label="holder", model="holder", source=Vendor("Thorlabs", "SBS-H1"))
+            @thing(label="holder", source=Vendor("Thorlabs", "SBS-H1"))
             class Holder(Thing):
                 '''SBS plate holder for the gripper.'''
 
+            @thing(label="bench", reference="bench_reference")
+            class Bench(Thing):
+                '''Where the holder waits.'''
+                left: Annotated[Slot, Pose(y="90 cm"), Seat(SBS, "0.5 mm")]
+
             @app.workflow
             def load(
+                bench: Bench,
                 holder: Annotated[Holder, At("bench.left")],
                 arm: Arm,
                 to_stage: Annotated[Trajectory, Route("arm", "bench.left", "scope.stage")],
@@ -115,24 +111,25 @@ def thing(
                 with to_stage.moving(holder):
                     arm.move_sample(to_stage)
     """
-    design = ThingDesignInput(
-        label=label,
-        model=model,
-        source=(
-            ThingSourceDesignInput(print=source.file)
-            if isinstance(source, Print)
-            else ThingSourceDesignInput(vendor=source.name, part=source.part)
-            if isinstance(source, Vendor)
-            else None
-        ),
-        # Only when set: the declaration is dumped exclude_unset.
-        **({"footprint": (footprint.x, footprint.y, footprint.z)} if footprint else {}),
-    )
     at = declared_at()
 
     def decorate(cls: type[T]) -> type[T]:
         if not issubclass(cls, Thing):
             raise TypeError(f"{cls.__qualname__} is a thing: subclass Thing")
+        slots = _design_slots(cls)
+        # Each set only when given: the declaration is dumped exclude_unset.
+        design = ThingDesignInput(label=label)
+        if reference is not None:
+            design = design.model_copy(update={"reference": reference})
+        if source is not None:
+            source_design = ThingSourceDesignInput(vendor=source.name, part=source.part)
+            design = design.model_copy(update={"source": source_design})
+        if footprint:
+            design = design.model_copy(
+                update={"footprint": (footprint.x, footprint.y, footprint.z)}
+            )
+        if slots:
+            design = design.model_copy(update={"slots": slots})
         stamp(
             cls,
             PROTOCOL,
@@ -144,13 +141,39 @@ def thing(
     return decorate
 
 
+def _design_slots(cls: type) -> tuple[AgentSlotInput, ...]:
+    """A thing class's ``Slot`` attributes, as the design's slots (a ``Slots`` family is only
+    demanded: one made from the design gets none)."""
+    found: list[AgentSlotInput] = []
+    for name, annotation in typing.get_type_hints(cls, include_extras=True).items():
+        if name.startswith("_") or unwrap(annotation) is not Slot:
+            continue
+        metadata = getattr(annotation, "__metadata__", ())
+        pose = next((m for m in metadata if isinstance(m, Pose)), None)
+        fit = next((m for m in metadata if isinstance(m, (Within, Seat))), None)
+        if pose is None:
+            raise TypeError(
+                f"{cls.__qualname__}.{name}: a thing's slot has its pose in the thing's frame "
+                "(`Annotated[Slot, Pose(...), ...]`)"
+            )
+        found.append(
+            AgentSlotInput(
+                name=name,
+                affine_matrix=pose.matrix(),
+                extent=(fit.extent.x, fit.extent.y, fit.extent.z) if fit else None,
+                seat_tolerance=fit.tolerance if isinstance(fit, Seat) else None,
+            )
+        )
+    return tuple(found)
+
+
 def declare_thing(
     name: str,
     *,
     description: str | None = None,
     label: str | None = None,
-    model: str | None = None,
-    source: Print | Vendor | None = None,
+    reference: str | None = None,
+    source: Vendor | None = None,
     footprint: Extent | None = None,
 ) -> type[Thing]:
     """``@thing`` on a class made here: ``Holder = declare_thing("holder", ...)``."""
@@ -158,61 +181,48 @@ def declare_thing(
         raise ValueError(f"A thing's name is an identifier: {name!r} is not one")
     caller = inspect.stack()[1].frame.f_globals.get("__name__", __name__)
     cls = type(name, (Thing,), {"__doc__": description, "__module__": caller})
-    return thing(label=label, model=model, source=source, footprint=footprint)(cls)
+    return thing(label=label, reference=reference, source=source, footprint=footprint)(
+        cls
+    )
 
 
-def with_model_refs(
-    implementation: ImplementationInput, assets: Mapping[str, "AssetDeclaration"]
-) -> ImplementationInput:
-    """``implementation`` with each thing's ``model`` asset name replaced by its ref, and its
-    footprint read from the model when none was given."""
-    dependencies = implementation.dependencies or ()
-    if not any(d.thing and d.thing.model for d in dependencies):
-        return implementation
-    resolved = []
-    for dependency in dependencies:
-        model = dependency.thing.model if dependency.thing else None
-        if dependency.thing is None or model is None or model.startswith("sha256:"):
-            resolved.append(dependency)
-            continue
-        asset = assets.get(model)
-        if asset is None:
+def check_references(
+    implementation: ImplementationInput, scene_bloks: Collection[str]
+) -> None:
+    """Refuse a thing design whose ``reference`` is not one of the app's scene bloks."""
+    for dependency in implementation.dependencies or ():
+        name = dependency.thing.reference if dependency.thing else None
+        if name is not None and name not in scene_bloks:
             raise ValueError(
-                f"The thing '{dependency.key}' names the model {model!r}: register it "
-                f"with app.register_asset({model!r}, ...) or give its 'sha256:' ref"
+                f"The thing '{dependency.key}' names the reference {name!r}: register a "
+                f'scene blok of that name (app.blok({name!r}, \'<Blok kind="agent" '
+                f'context="scene">...\'))'
             )
-        update: dict[str, object] = {"model": asset.ref}
-        if dependency.thing.footprint is None and asset.path is not None:
-            update["footprint"] = footprint_of(asset.path)
-        thing = dependency.thing.model_copy(update=update)
-        resolved.append(dependency.model_copy(update={"thing": thing}))
-    return implementation.model_copy(update={"dependencies": tuple(resolved)})
 
 
 __all__ = [
     "THING_APP",
-    "Print",
     "Thing",
     "Vendor",
     "declare_thing",
     "thing",
-    "with_model_refs",
+    "check_references",
 ]
 
 
-def _place(place: str) -> tuple[str, str | None]:
-    """``"opentrons.tips"`` → ``("opentrons", "tips")``; a slot param ``"bench"`` → ``("bench", None)``."""
-    owner, dot, slot = place.partition(".")
-    if not owner or (dot and not slot):
+def _place(place: str) -> tuple[str, str]:
+    """``"opentrons.tips"`` → ``("opentrons", "tips")``."""
+    owner, _, slot = place.partition(".")
+    if not owner or not slot:
         raise ValueError(
-            f"A place is '<dependency>.<slot>', 'self.<slot>' or a slot param: {place!r} is none"
+            f"A place is '<dependency>.<slot>' or 'self.<slot>': {place!r} is none"
         )
-    return owner, slot or None
+    return owner, slot
 
 
 def filled(place: str, label: str) -> PlaceRequirementInput:
     """The slot ``place`` is filled with ``label`` ('tips'): a dependency's
-    (``'opentrons.tips'``), the action's own (``'self.tips'``), or a slot param (``'bench'``)."""
+    (``'opentrons.tips'``) or the action's own (``'self.tips'``)."""
     owner, slot = _place(place)
     return PlaceRequirementInput(kind="FILLED", owner=owner, slot=slot, label=label)
 
@@ -229,50 +239,34 @@ def _annotations(function: object) -> dict[str, object]:
 
 @dataclass(frozen=True)
 class Places:
-    """What an implementation's places may name: its dependencies, its slot params, and
-    (``self``) its own agent's slots. A plain action names only its own."""
+    """What an implementation's places may name: its dependencies' slots, and (``self``) its
+    own agent's. A plain action names only its own."""
 
     interface: str
     dependencies: frozenset[str]
-    slot_params: frozenset[str]
     workflow: bool
 
-    def check(self, what: str, place: str) -> tuple[str, str | None]:
+    def check(self, what: str, place: str) -> tuple[str, str]:
         owner, slot = _place(place)
-        if slot is None:
-            if owner in self.slot_params:
-                return owner, slot
-            reason = "not a slot param of it (an `Annotated[Slot, ...]` parameter)"
-        elif owner == "self":
+        if owner == "self":
             return owner, slot
-        elif not self.workflow:
+        if not self.workflow:
             reason = "but a plain action names only its own slots ('self.<slot>')"
         elif owner in self.dependencies:
             return owner, slot
         else:
-            reason = "neither a dependency of it nor `self`; a room is never named, a slot param is picked"
+            reason = "neither a dependency of it nor `self` (a room is never named: depend on a thing that has the slot)"
         raise ValueError(f"{self.interface}: {what} names {place!r}, {reason}")
 
 
-def slot_params_of(
-    function: object, interface: str, workflow: bool
-) -> tuple[SlotParamInput, ...]:
-    """Its ``Annotated[Slot, ...]`` parameters: slots a person picks when assigning it."""
-    found: list[SlotParamInput] = []
+def refuse_slot_parameters(function: object, interface: str) -> None:
+    """A slot is a protocol's or a thing's attribute, never a parameter."""
     for key, annotation in _annotations(function).items():
-        if (param := slot_param_of(annotation)) is None:
-            continue
-        if not workflow:
+        if unwrap(annotation) in (Slot, Slots):
             raise ValueError(
-                f"{interface}: a slot param ({key!r}) is for routes and requirements, which only a workflow has"
+                f"{interface}: {key!r} is a slot parameter; a slot is a protocol's or a thing's "
+                "attribute: depend on a thing that has it (`bench: Bench`, `At('bench.holder')`)"
             )
-        (extent,) = param
-        found.append(
-            SlotParamInput(
-                key=key, extent=(extent.x, extent.y, extent.z) if extent else None
-            )
-        )
-    return tuple(found)
 
 
 def place_requires_of(
@@ -294,8 +288,7 @@ def place_requires_of(
             PlaceRequirementInput(kind="AT", thing=key, owner=owner, slot=slot)
         )
     for requirement in declared:
-        place = requirement.owner + (f".{requirement.slot}" if requirement.slot else "")
-        places.check("place_requires", place)
+        places.check("place_requires", f"{requirement.owner}.{requirement.slot}")
         found.append(requirement)
     return tuple(found)
 

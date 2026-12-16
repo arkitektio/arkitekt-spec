@@ -670,12 +670,8 @@ class ActionDependencyInput(ActionModel):
 
 
 class ThingSourceDesignInput(ActionModel):
-    """How to get a thing: print it, or order it."""
+    """Where to order one. What to make one from is its reference blok's `Printable` parts."""
 
-    print: str | None = Field(
-        default=None,
-        description="What to print it from: an https link or a 'sha256:' ref.",
-    )
     vendor: str | None = Field(default=None, description="Who sells it.")
     part: str | None = Field(default=None, description="The vendor's part number.")
     model_config = ConfigDict(
@@ -684,18 +680,24 @@ class ThingSourceDesignInput(ActionModel):
 
 
 class ThingDesignInput(ActionModel):
-    """A depended-on thing's design: shown when binding one, never matched."""
+    """A depended-on thing's design: what must hold of it. Its slots are demanded of the bound
+    thing; the rest is shown."""
 
     label: str | None = Field(default=None, description="Filters pickers ('holder').")
-    model: str | None = Field(
-        default=None, description="How it looks: a 3D model's 'sha256:' ref."
+    reference: str | None = Field(
+        default=None,
+        description="One way to make it: a scene blok of the declaring app, by name. Shown, never matched.",
     )
     source: ThingSourceDesignInput | None = Field(
         default=None, description="How to get one."
     )
     footprint: tuple[float, float, float] | None = Field(
         default=None,
-        description="[x, y, z] in meters: the box it takes, its origin the base centre. Read from its model when it has one.",
+        description="[x, y, z] in meters: the box it takes, its origin the base centre.",
+    )
+    slots: "tuple[AgentSlotInput, ...] | None" = Field(
+        default=None,
+        description="Its slots, posed in its frame: made with it when made from this design.",
     )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
@@ -717,27 +719,12 @@ class SlotDemandInput(ActionModel):
     )
 
 
-class SlotParamInput(ActionModel):
-    """A slot a person picks when assigning a workflow: its `Slot` parameter."""
-
-    key: str = Field(
-        min_length=1, description="The parameter: what requirements and routes name."
-    )
-    extent: tuple[float, float, float] | None = Field(
-        default=None,
-        description="Takes something this big: [x, y, z] in meters (besides what the workflow puts there).",
-    )
-    model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
-    )
-
-
 class RouteDeclarationInput(ActionModel):
     """A route an implementation moves things along, over its dependency keys. Bound when used."""
 
     key: str = Field(description="The route parameter.")
     mover: str = Field(description="The dependency that carries.")
-    source: str = Field(description="'<dependency>.<slot>', or a slot param ('bench').")
+    source: str = Field(description="'<dependency>.<slot>'.")
     target: str = Field(description="The same; a family member as 'rack[*]'.")
     multi: bool = Field(default=False, description="A family of routes (`MultiRoute`).")
     model_config = ConfigDict(
@@ -1603,11 +1590,13 @@ class AssetKind(str, Enum):
     """A 3D model: a binary glTF (GLB) file, shown by a scene blok."""
     IMAGE = "IMAGE"
     """An image: a PNG, JPEG or WebP file."""
+    CAD = "CAD"
+    """A file to make a part from: STEP, STL or 3MF. Downloaded, never drawn."""
 
     @property
     def label(self) -> str:
         """The kind as it is said: ``3D model``, ``image``."""
-        return {"MODEL_3D": "3D model", "IMAGE": "image"}[self.value]
+        return {"MODEL_3D": "3D model", "IMAGE": "image", "CAD": "CAD file"}[self.value]
 
 
 #: The longest ``source`` an asset may name.
@@ -1689,11 +1678,9 @@ class PlaceRequirementInput(ActionModel):
         default=None, description="AT: the dependency key of the thing."
     )
     owner: str = Field(
-        description="Whose slot: a dependency key, `self` (the agent that runs it), or a slot param (then no `slot`)."
+        description="Whose slot: a dependency key, or `self` (the agent that runs it)."
     )
-    slot: str | None = Field(
-        default=None, description="The slot's name; none when `owner` is a slot param."
-    )
+    slot: str = Field(description="The slot's name.")
     label: str | None = Field(default=None, description="FILLED: what fills it.")
 
 
@@ -1731,6 +1718,10 @@ class ImplementAgentInput(AgentRules, ActionModel):
     slots: tuple[AgentSlotInput, ...] | None = Field(
         default=None,
         description="Its slots: places on it to put one thing each. Replaces the ones it declared before.",
+    )
+    footprint: tuple[float, float, float] | None = Field(
+        default=None,
+        description="[x, y, z] in meters: the box it takes in a room, its origin the base centre of its frame.",
     )
     hash: str | None = Field(
         default=None,
@@ -1865,12 +1856,6 @@ class ImplementationInput(ImplementationRules, ActionModel):
         serialization_alias="placeRequires",
         default=None,
         description="Where its dependencies must be before it runs: a thing in a slot, a slot filled. Unmet holds the task.",
-    )
-    slot_params: tuple[SlotParamInput, ...] | None = Field(
-        validation_alias=AliasChoices("slot_params", "slotParams"),
-        serialization_alias="slotParams",
-        default=None,
-        description="Slots a person picks when assigning it (a workflow's `Slot` parameters).",
     )
     routes: tuple[RouteDeclarationInput, ...] | None = Field(
         default=None,

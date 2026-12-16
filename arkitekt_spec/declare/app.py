@@ -100,7 +100,7 @@ from arkitekt_spec.declare.definition.catalogs import (
 )
 from arkitekt_spec.declare.definition.define import convert_object_to_argport
 from arkitekt_spec.declare.errors import AppContextError, RegistryFrozenError
-from arkitekt_spec.declare.geometry import Pose, Seat, Within
+from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
 from arkitekt_spec.declare.interactions import DeclaredInteractions
 from arkitekt_spec.declare.protocol.types import AnyState
 from arkitekt_spec.declare.provider import Provider
@@ -169,6 +169,8 @@ _ASSET_FORMATS: dict[AssetKind, tuple[frozenset[str], tuple[bytes, ...]]] = {
         frozenset({".png", ".jpg", ".jpeg", ".webp"}),
         (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF"),
     ),
+    # A binary STL starts with any 80 bytes: nothing to check.
+    AssetKind.CAD: (frozenset({".step", ".stp", ".stl", ".3mf"}), (b"",)),
 }
 
 
@@ -388,8 +390,10 @@ class AppRegistry(BaseModel):
     # --- bloks (formerly BlokRegistry) ---
     registered_bloks: dict[str, "BlokDeclaration"] = Field(default_factory=dict)
     registered_assets: dict[str, "AssetDeclaration"] = Field(default_factory=dict)
-    registered_slots: dict[str, AgentSlotInput] = Field(default_factory=dict)
     """The files the app brings itself, by name: a run uploads what the server lacks."""
+    registered_slots: dict[str, AgentSlotInput] = Field(default_factory=dict)
+    registered_footprint: Extent | None = None
+    """The box its agent takes in a room (:meth:`footprint`)."""
     root: Path | None = Field(default=None, exclude=True)
     """The app's directory, which asset paths are relative to. The working directory when unset."""
     declared_catalogs: dict[str, Catalog] = Field(default_factory=dict)
@@ -906,6 +910,15 @@ class AppRegistry(BaseModel):
             )
         self.registered_bloks[name] = declaration
 
+    def footprint(self, extent: Extent) -> None:
+        """Declare the box the agent takes in a room, its origin the base centre of its frame.
+
+        This, or a default scene blok (``app.blok(..., default=True)``), makes it placeable:
+        an agent with slots needs one.
+        """
+        self._refuse_if_frozen("the footprint")
+        self.registered_footprint = extent
+
     def slot(
         self,
         name: str,
@@ -926,6 +939,7 @@ class AppRegistry(BaseModel):
                 ``Seat(Extent(...), "0.5 mm")`` what seats in it.
                 None: anything.
         """
+        self._refuse_if_frozen(f"the slot {name!r}")
         if name in self.registered_slots:
             raise ValueError(f"The slot {name!r} is declared twice")
         self.registered_slots[name] = AgentSlotInput(
@@ -1195,7 +1209,6 @@ class AppRegistry(BaseModel):
                 whatever the agent already has, rather than clearing it.
         """
         from arkitekt_spec.declare.definition.checks import check_agent_input
-        from arkitekt_spec.declare.things import with_model_refs
 
         # Passed only when there is one, so that an app declaring no description
         # (or no assets) leaves the field *unset* rather than sending an explicit
@@ -1207,17 +1220,18 @@ class AppRegistry(BaseModel):
             optional["description"] = description
         if self.registered_assets:
             optional["assets"] = self.get_declared_assets()
+        self.check_things()
         if self.registered_slots:
             optional["slots"] = tuple(self.registered_slots.values())
+        if self.registered_footprint is not None:
+            optional["footprint"] = tuple(self.registered_footprint.as_list())
+        implementations = self.get_implementations()
         # What the port bloks of its actions read of the agent is declared by now.
         check_port_blok_reads(self)
         return check_agent_input(
             ImplementAgentInput(
                 name=name,
-                implementations=tuple(
-                    with_model_refs(implementation, self.registered_assets)
-                    for implementation in self.get_implementations()
-                ),
+                implementations=tuple(implementations),
                 states=tuple(self.states.values()),
                 locks=tuple(self.get_locks()),
                 bloks=tuple(self.get_declared_bloks().values()),
@@ -1312,6 +1326,28 @@ class AppRegistry(BaseModel):
     # Validation                                                         #
     # ------------------------------------------------------------------ #
 
+    def check_things(self) -> None:
+        """Refuse slots on an agent with nothing to place it by, and a thing design whose
+        reference is not one of the app's scene bloks."""
+        from arkitekt_spec.declare.things import check_references
+
+        scenes = {
+            name
+            for name, blok in self.registered_bloks.items()
+            if blok.context == ComponentContext.SCENE
+        }
+        if (
+            self.registered_slots
+            and self.registered_footprint is None
+            and not any(self.registered_bloks[name].default for name in scenes)
+        ):
+            raise ValueError(
+                "The agent has slots but nothing to place it by: declare "
+                "app.footprint(Extent(...)) or a default scene blok"
+            )
+        for implementation in self.get_implementations():
+            check_references(implementation, scenes)
+
     def validate(self) -> None:
         """Check that everything registered here can actually be served.
 
@@ -1329,7 +1365,9 @@ class AppRegistry(BaseModel):
 
         Raises:
             StructureRegistryError: Listing every problem it found.
+            ValueError: If :meth:`check_things` refuses.
         """
+        self.check_things()
         registry = self.structure_registry
         resolvable = {
             PortKind.STRUCTURE: registry.identifier_structure_map,

@@ -304,7 +304,9 @@ def assemble(
         wanted = set(methods)
         return [entry for entry in entries if entry.method in wanted]
 
-    for entry in entries_of(("declare_ui_catalog", "register_asset", "slot")):
+    for entry in entries_of(
+        ("declare_ui_catalog", "register_asset", "slot", "footprint")
+    ):
         attempt(
             entry.describe(), entry.declared_at, lambda e=entry: _replay(registry, e)
         )

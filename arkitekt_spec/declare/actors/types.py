@@ -87,8 +87,6 @@ class PreparedInjectedVariables:
     """The setting each parameter asks for (``Annotated[str, Setting(...)]``)."""
     route_variables: dict[str, tuple[Route, bool]] = field(default_factory=dict)
     """The route each parameter declares, and whether it is a family (``MultiRoute``)."""
-    slot_variables: list[str] = field(default_factory=list)
-    """Parameters that are slots a person picks (``Annotated[Slot, ...]``): they get ``Slot(key)``."""
 
     @property
     def count(self) -> int:
@@ -99,7 +97,6 @@ class PreparedInjectedVariables:
             + len(self.app_context_variables)
             + len(self.setting_variables)
             + len(self.route_variables)
-            + len(self.slot_variables)
         )
 
 

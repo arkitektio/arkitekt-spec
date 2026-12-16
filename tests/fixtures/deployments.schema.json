@@ -752,6 +752,80 @@
       "title": "AgentProbeInput",
       "type": "object"
     },
+    "AgentSlotInput": {
+      "description": "A slot an agent declares: one place on it to put one thing.",
+      "properties": {
+        "affine_matrix": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where a thing's base centre goes, fixed in the agent's frame (a contract: the agent never moves it): a 4x4 affine matrix, row-major, in meters with Y up.",
+          "title": "Affine Matrix"
+        },
+        "extent": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[x, y, z] in meters: its box, centred on its origin and rising from it. Null: a point, fit unchecked.",
+          "title": "Extent"
+        },
+        "name": {
+          "description": "'in', 'out', 'tips'",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "seat_tolerance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set: a thing seats in it, its width and depth matching the box's within this many meters, no taller. Null: anything that fits in the box.",
+          "title": "Seat Tolerance"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "AgentSlotInput",
+      "type": "object"
+    },
     "AppImage": {
       "description": "One published image of one flavour of one release.",
       "properties": {
@@ -1320,7 +1394,8 @@
       "description": "What a file an app registers as an asset is.",
       "enum": [
         "MODEL_3D",
-        "IMAGE"
+        "IMAGE",
+        "CAD"
       ],
       "title": "AssetKind",
       "type": "string"
@@ -3235,22 +3310,6 @@
           "default": null,
           "description": "The routes it moves things along: bound when used, shown as a forecast.",
           "title": "Routes"
-        },
-        "slot_params": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/SlotParamInput"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Slots a person picks when assigning it (a workflow's `Slot` parameters).",
-          "title": "Slot Params"
         }
       },
       "required": [
@@ -3817,22 +3876,14 @@
           "title": "Label"
         },
         "owner": {
-          "description": "Whose slot: a dependency key, `self` (the agent that runs it), or a slot param (then no `slot`).",
+          "description": "Whose slot: a dependency key, or `self` (the agent that runs it).",
           "title": "Owner",
           "type": "string"
         },
         "slot": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The slot's name; none when `owner` is a slot param.",
-          "title": "Slot"
+          "description": "The slot's name.",
+          "title": "Slot",
+          "type": "string"
         },
         "thing": {
           "anyOf": [
@@ -3850,7 +3901,8 @@
       },
       "required": [
         "kind",
-        "owner"
+        "owner",
+        "slot"
       ],
       "title": "PlaceRequirementInput",
       "type": "object"
@@ -4538,7 +4590,7 @@
           "type": "boolean"
         },
         "source": {
-          "description": "'<dependency>.<slot>', or a slot param ('bench').",
+          "description": "'<dependency>.<slot>'.",
           "title": "Source",
           "type": "string"
         },
@@ -4864,49 +4916,6 @@
         "name"
       ],
       "title": "SlotDemandInput",
-      "type": "object"
-    },
-    "SlotParamInput": {
-      "additionalProperties": false,
-      "description": "A slot a person picks when assigning a workflow: its `Slot` parameter.",
-      "properties": {
-        "extent": {
-          "anyOf": [
-            {
-              "maxItems": 3,
-              "minItems": 3,
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Takes something this big: [x, y, z] in meters (besides what the workflow puts there).",
-          "title": "Extent"
-        },
-        "key": {
-          "description": "The parameter: what requirements and routes name.",
-          "minLength": 1,
-          "title": "Key",
-          "type": "string"
-        }
-      },
-      "required": [
-        "key"
-      ],
-      "title": "SlotParamInput",
       "type": "object"
     },
     "StateAccessorInput": {
@@ -5358,7 +5367,7 @@
     },
     "ThingDesignInput": {
       "additionalProperties": false,
-      "description": "A depended-on thing's design: shown when binding one, never matched.",
+      "description": "A depended-on thing's design: what must hold of it. Its slots are demanded of the bound\nthing; the rest is shown.",
       "properties": {
         "footprint": {
           "anyOf": [
@@ -5383,7 +5392,7 @@
             }
           ],
           "default": null,
-          "description": "[x, y, z] in meters: the box it takes, its origin the base centre. Read from its model when it has one.",
+          "description": "[x, y, z] in meters: the box it takes, its origin the base centre.",
           "title": "Footprint"
         },
         "label": {
@@ -5399,7 +5408,7 @@
           "description": "Filters pickers ('holder').",
           "title": "Label"
         },
-        "model": {
+        "reference": {
           "anyOf": [
             {
               "type": "string"
@@ -5409,8 +5418,24 @@
             }
           ],
           "default": null,
-          "description": "How it looks: a 3D model's 'sha256:' ref.",
-          "title": "Model"
+          "description": "One way to make it: a scene blok of the declaring app, by name. Shown, never matched.",
+          "title": "Reference"
+        },
+        "slots": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AgentSlotInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its slots, posed in its frame: made with it when made from this design.",
+          "title": "Slots"
         },
         "source": {
           "anyOf": [
@@ -5430,7 +5455,7 @@
     },
     "ThingSourceDesignInput": {
       "additionalProperties": false,
-      "description": "How to get a thing: print it, or order it.",
+      "description": "Where to order one. What to make one from is its reference blok's `Printable` parts.",
       "properties": {
         "part": {
           "anyOf": [
@@ -5444,19 +5469,6 @@
           "default": null,
           "description": "The vendor's part number.",
           "title": "Part"
-        },
-        "print": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "What to print it from: an https link or a 'sha256:' ref.",
-          "title": "Print"
         },
         "vendor": {
           "anyOf": [
