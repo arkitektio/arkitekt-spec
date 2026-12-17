@@ -1505,7 +1505,7 @@ class AppRegistry(BaseModel):
         def check(port: ArgPortInput | ReturnPortInput, where: str) -> None:
             known = resolvable.get(port.kind)
             if port.identifier in (THING_IDENTIFIER, TRAJECTORY_IDENTIFIER):
-                return  # A carry's ports: the runtime makes them, no registry does.
+                return  # What a mover is handed: the runtime makes it, no registry does.
             if known is not None and port.identifier is not None:
                 if port.identifier not in known:
                     kind = getattr(port.kind, "value", port.kind)

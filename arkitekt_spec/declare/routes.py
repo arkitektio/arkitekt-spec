@@ -12,15 +12,17 @@ At("opentrons.sample")]``). A route parameter (``Annotated[Trajectory, Route("ar
 which departs the holder (held until the arm is taught that route), hands the arm its taught
 trajectory, and on leaving the block reports it arrived, or, on an exception, that it is unsure.
 
-That is for a move several devices share. An action that takes a trajectory and one thing
-*carries* it, and is the whole move: held until it is taught, on the way while it runs, and
-in the target slot (or unsure) when it ends::
+That is for a move several devices share. Mostly the robot moves by itself, in its own action,
+which takes the thing and the trajectory as arguments, held until it is taught::
 
-    @app.action
+    @app.action(locks=["motion"])
     def carry(thing: Thing, route: Trajectory) -> None:
-        run_trajectory(route.handle)
+        with route.moving(thing):
+            run_trajectory(route.handle)
 
     arm.carry(holder, to_stage)     # in the workflow
+
+Entering waits until nobody else moves the thing or uses the target slot.
 """
 
 import contextlib
@@ -34,7 +36,7 @@ if typing.TYPE_CHECKING:
     from arkitekt_spec.declare.task import StateRequirement
 
 
-#: What types the two arguments of an action that carries (``things.carries_of``).
+#: What types the arguments of an action that moves things (``things.carries_of``).
 THING_IDENTIFIER = "@rekuest/thing"
 TRAJECTORY_IDENTIFIER = "@rekuest/trajectory"
 
@@ -84,17 +86,39 @@ class _Thing(typing.Protocol):
     def unsure(self, reason: str | None = None) -> None: ...
 
 
+class Mover(typing.Protocol):
+    """Who moves things along a route it was handed: the runtime, for the robot's action. It
+    takes the locks, and says where the thing is."""
+
+    def moving(
+        self, route: "Trajectory", thing: object
+    ) -> contextlib.AbstractContextManager[None]: ...
+    def amoving(
+        self, route: "Trajectory", thing: object
+    ) -> contextlib.AbstractAsyncContextManager[None]: ...
+
+
 class Trajectory(dict[str, str]):
     """A route parameter of a workflow, and what its mover is handed once it is bound:
-    ``handle`` (the mover's own name for it), ``mover``, ``source``, ``target`` and ``thing``
-    ids. Passed to an action, it travels as a dict of strings; to one that carries a thing
+    ``handle`` (the mover's own name for it), ``mover``, ``source`` and ``target`` ids. Passed
+    to an action, it travels as a dict of strings; to one that takes the thing too
     (``arm.carry(holder, to_stage)``), as the names the server binds."""
 
     def __init__(
-        self, *args: object, route: Route | None = None, **kwargs: str
+        self,
+        *args: object,
+        route: Route | None = None,
+        **kwargs: str,
     ) -> None:
         super().__init__(*args, **kwargs)  # type: ignore[arg-type]
         self.route = route
+        self._mover: Mover | None = None
+        #: Whether the thing being moved may have left its slot (:meth:`stayed`).
+        self.left = True
+
+    def moved_by(self, mover: Mover) -> None:
+        """Have ``mover`` take the locks and say where things are (the runtime's)."""
+        self._mover = mover
 
     @property
     def handle(self) -> str:
@@ -105,16 +129,26 @@ class Trajectory(dict[str, str]):
         self.clear()
         self.update(values)
 
-    def _route(self) -> Route:
-        if self.route is None:
-            raise RuntimeError("Only a workflow's route parameter moves things.")
-        return self.route
+    def stayed(self) -> None:
+        """Say, inside :meth:`moving`, that the thing never left its slot (the grip failed): it
+        is where it was, however the block ends."""
+        self.left = False
 
     @contextlib.contextmanager
     def moving(self, thing: object) -> Iterator["Trajectory"]:
-        """Move ``thing`` along this route: bound on entering (held until it is taught), it
-        arrives when the block ends, and is unsure if it raises."""
-        route, moved = self._route(), typing.cast(_Thing, thing)
+        """Move ``thing`` along this route: on its way from entering (which waits until it may
+        be moved), there when the block ends, and unsure if it raises. Without a runtime (a
+        test calls the action), only the block."""
+        self.left, route = True, self.route
+        if route is None:
+            with (
+                self._mover.moving(self, thing)
+                if self._mover
+                else contextlib.nullcontext()
+            ):
+                yield self
+            return
+        moved = typing.cast(_Thing, thing)
         self._bound(
             moved.depart(mover=route.mover, source=route.source, target=route.target)
         )
@@ -127,8 +161,17 @@ class Trajectory(dict[str, str]):
 
     @contextlib.asynccontextmanager
     async def amoving(self, thing: object) -> AsyncIterator["Trajectory"]:
-        """:meth:`moving` in an async workflow."""
-        route, moved = self._route(), typing.cast(typing.Any, thing)
+        """:meth:`moving` in an async function."""
+        self.left, route = True, self.route
+        if route is None:
+            async with (
+                self._mover.amoving(self, thing)
+                if self._mover
+                else contextlib.nullcontext()
+            ):
+                yield self
+            return
+        moved = typing.cast(typing.Any, thing)
         self._bound(
             await moved.depart.acall(
                 mover=route.mover, source=route.source, target=route.target

@@ -845,6 +845,10 @@ class AgentDependencyInput(ActionModel):
         default=None,
         description="Slots the bound agent must have (protocol `Slot`/`Slots` attributes).",
     )
+    locks: tuple[str, ...] | None = Field(
+        default=None,
+        description="Locks of the bound agent a run may take (protocol `Lock` attributes), by key.",
+    )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
     )

@@ -1,10 +1,9 @@
-"""An action that takes a ``Trajectory`` and one ``Thing`` carries it (RFC-2)."""
+"""What an action that moves things declares, and the locks a workflow may take (RFC-2)."""
 
 from typing import Annotated
 
-import pytest
-
 from arkitekt_spec.declare.app import AppRegistry
+from arkitekt_spec.declare.locks import Lock
 from arkitekt_spec.declare.routes import Route, Trajectory
 from arkitekt_spec.declare.things import Thing, thing
 
@@ -57,12 +56,42 @@ def test_the_thing_it_carries_is_an_argument_on_both_sides() -> None:
     assert demanded.definition.args == implementation.definition.args
 
 
-def test_two_things_are_refused() -> None:
-    def swap(a: Plate, b: Plate, route: Trajectory) -> None:
+def test_a_swap_takes_two_things() -> None:
+    registry = AppRegistry()
+
+    def swap(a: Plate, b: Plate, there: Trajectory, back: Trajectory) -> None:
         """Swap."""
 
-    with pytest.raises(ValueError, match="which one moves"):
-        AppRegistry().register_action(swap)
+    registry.register_action(swap)
+    ports = registry.implementations["swap"].definition.args
+    assert [port.identifier for port in ports] == [
+        *["@rekuest/thing"] * 2,
+        *["@rekuest/trajectory"] * 2,
+    ]
+
+
+def test_a_protocol_demands_locks() -> None:
+    class Scope:
+        motion: Lock
+
+        def park(self) -> None:
+            """Park."""
+            ...
+
+    registry = AppRegistry()
+    registry.declare(app="scope")(Scope)
+
+    def image(scope: Scope) -> None:
+        """Image."""
+
+    registry.register_workflow(image)
+    (scope,) = registry.implementations["image"].dependencies or ()
+    assert scope.locks == ("motion",)
+
+
+def test_moving_without_a_runtime_is_only_the_block() -> None:
+    with Trajectory(handle="a").moving(object()) as route:
+        assert route.handle == "a"
 
 
 def test_a_route_without_a_thing_stays_a_dict() -> None:

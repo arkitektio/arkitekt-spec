@@ -52,6 +52,7 @@ from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.definition.policy import CallPolicy, get_call_policy, policy
 from arkitekt_spec.declare.definition.utils import interface_name
 from arkitekt_spec.declare.geometry import Pose
+from arkitekt_spec.declare.locks import is_lock
 from arkitekt_spec.declare.protocol.types import AnyFunction
 from arkitekt_spec.declare.routes import slot_demand_of
 from arkitekt_spec.declare.structures.registry import StructureRegistry
@@ -258,6 +259,7 @@ class DeclaredAgentProtocol(Generic[Agent]):
         self.actions: dict[str, DeclaredAgentAction[Any, Any]] = {}
         self.states: dict[str, DeclaredAgentState] = {}
         self.slots: list[SlotDemandInput] = []
+        self.locks: list[str] = []
         self.auto_resolvable = auto_resolvable
         self.min = min
         self.max = max
@@ -288,6 +290,15 @@ class DeclaredAgentProtocol(Generic[Agent]):
                         family=family,
                     )
                 )
+                continue
+
+            if is_lock(annotation):
+                if self.thing is not None:
+                    raise DefinitionError(
+                        f"{func.__qualname__}.{dependency_key}: a thing has one lock, taken by "
+                        "`with route.moving(thing)`; only an agent's locks are demanded"
+                    )
+                self.locks.append(dependency_key)
                 continue
 
             state_cls = unwrap_annotated(annotation)
@@ -341,6 +352,7 @@ class DeclaredAgentProtocol(Generic[Agent]):
             # Only when set: the declaration is dumped exclude_unset.
             **({"thing": self.thing} if self.thing is not None else {}),
             **({"slots": tuple(self.slots)} if self.slots else {}),
+            **({"locks": tuple(self.locks)} if self.locks else {}),
         )
 
 

@@ -378,20 +378,20 @@ LABEL = "@rekuest/label"
 
 @dataclass(frozen=True)
 class Carries:
-    """The two parameters of an action that carries: its thing, and the route it goes along."""
+    """The parameters of an action that moves things: the things, each with the one label it must
+    have (``plate: Plate``) if any, and the routes."""
 
-    thing: str
-    route: str
-    #: Only a thing of this label (``plate: Plate``).
-    label: str | None = None
+    things: dict[str, str | None]
+    routes: frozenset[str]
 
     def port(
         self, key: str, label: str | None = None, description: str | None = None
-    ) -> ArgPortInput:
-        """The argument ``key``, one of the two, as its port."""
-        if key == self.thing:
+    ) -> ArgPortInput | None:
+        """The argument ``key`` as its port, if it is one of them."""
+        if key in self.things:
+            wanted = self.things[key]
             only = RequiresInput(
-                key=LABEL, operator=DescriptorOperator.EQUALS, value=self.label
+                key=LABEL, operator=DescriptorOperator.EQUALS, value=wanted
             )
             return ArgPortInput(
                 key=key,
@@ -399,56 +399,42 @@ class Carries:
                 identifier=THING_IDENTIFIER,
                 label=label,
                 nullable=False,
-                description=description or "The thing it carries.",
-                requires=(only,) if self.label else None,
+                description=description or "A thing it moves.",
+                requires=(only,) if wanted else None,
             )
+        if key not in self.routes:
+            return None
         return ArgPortInput(
             key=key,
             kind=PortKind.MODEL,
             identifier=TRAJECTORY_IDENTIFIER,
             label=label,
             nullable=False,
-            description=description or "The route it carries it along.",
-            # `handle` and `thing` are the server's to fill, when it can be used.
+            description=description or "The route it moves it along.",
+            # `handle` is the server's to fill, when it can be used.
             children=tuple(
-                ArgPortInput(
-                    key=part,
-                    kind=PortKind.STRING,
-                    nullable=part in ("handle", "thing"),
-                )
-                for part in ("handle", "mover", "source", "target", "thing")
+                ArgPortInput(key=part, kind=PortKind.STRING, nullable=part == "handle")
+                for part in ("handle", "mover", "source", "target")
             ),
         )
 
 
-def carries_of(function: object, interface: str) -> Carries | None:
-    """The thing an action carries, and along what: it takes a ``Trajectory`` and one ``Thing``.
-
-    Raises:
-        ValueError: With two of either: which one moves could not be told.
-    """
+def carries_of(function: object) -> Carries | None:
+    """What an action moves, and along what: it takes ``Trajectory`` and ``Thing`` arguments.
+    What it does with them is its own business (``with route.moving(thing)``)."""
     hints = {
         key: (annotation, base)
         for key, annotation in _annotations(function).items()
         if key != "return" and isinstance(base := unwrap(annotation), type)
     }
-    routes = [
+    routes = frozenset(
         key
         for key, (annotation, base) in hints.items()
         if issubclass(base, Trajectory) and route_of(annotation) is None
-    ]
-    things = [key for key, (_, base) in hints.items() if issubclass(base, Thing)]
-    if not routes or not things:
-        return None
-    if len(things) > 1 or len(routes) > 1:
-        many = things if len(things) > 1 else routes
-        raise ValueError(
-            f"{interface}: an action carries one thing along one trajectory; with "
-            f"{' and '.join(many)}, which one moves cannot be told. Make it one action per move."
-        )
-    mark = marker_of(hints[things[0]][1], PROTOCOL)
-    return Carries(
-        thing=things[0],
-        route=routes[0],
-        label=mark.thing.label if mark is not None and mark.thing else None,
     )
+    things: dict[str, str | None] = {}
+    for key, (_, base) in hints.items():
+        if issubclass(base, Thing):
+            mark = marker_of(base, PROTOCOL)
+            things[key] = mark.thing.label if mark is not None and mark.thing else None
+    return Carries(things, routes) if routes and things else None
