@@ -214,6 +214,7 @@ def assemble(
     root: Path | None = None,
     app_context: type | None = None,
     default_effects: Effects | None = None,
+    movable: bool = False,
     provider: Provider[Any] | None = None,
 ) -> AppRegistry:
     """Build the registry ``bundle`` declares: walked, built and validated, in that order.
@@ -224,6 +225,7 @@ def assemble(
         root: The app's directory, which asset paths are relative to.
         app_context: The class of the app's context, if it has one.
         default_effects: What an action that makes no claim of its own does again.
+        movable: Whether its agent moves within its frame and reports where its body is.
         provider: What builds the agent, taken in with the clients it uses.
 
     Returns:
@@ -284,6 +286,7 @@ def assemble(
         registry.root = root
     if default_effects is not None:
         registry.default_effects = default_effects
+    registry.movable = movable
     if app_context is not None:
         attempt("the app context", None, lambda: registry.app_context(app_context))
     if provider is not None:
@@ -305,7 +308,7 @@ def assemble(
         return [entry for entry in entries if entry.method in wanted]
 
     for entry in entries_of(
-        ("declare_ui_catalog", "register_asset", "slot", "footprint")
+        ("declare_ui_catalog", "register_asset", "slot", "footprint", "reach", "range")
     ):
         attempt(
             entry.describe(), entry.declared_at, lambda e=entry: _replay(registry, e)

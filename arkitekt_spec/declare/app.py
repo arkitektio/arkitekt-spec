@@ -27,6 +27,8 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SkipValidation
 
 from arkitekt_spec.actions import (
     ASSET_SOURCE_MAX_LENGTH,
+    AgentRangeInput,
+    AgentReachInput,
     AgentSlotInput,
     ArgPortInput,
     AssetInput,
@@ -46,6 +48,7 @@ from arkitekt_spec.actions import (
     PortGroupInput,
     PortKind,
     ReturnPortInput,
+    RouteStateRequirementInput,
     StateImplementationInput,
     TestTargetInput,
     ThingDesignInput,
@@ -78,6 +81,7 @@ from arkitekt_spec.declare.blok.origin import (
 from arkitekt_spec.declare.blok.port import check_port_blok_reads
 from arkitekt_spec.declare.blok.registry import as_registered, build_declared_bloks
 from arkitekt_spec.declare.blok.validate import BlokScope, check_blok_tree
+from arkitekt_spec.declare.blok.walk import iter_nodes
 from arkitekt_spec.declare.catalogs import (
     BASE_CATALOG_ID,
     BASE_CATALOG_NAME,
@@ -100,16 +104,18 @@ from arkitekt_spec.declare.definition.catalogs import (
 )
 from arkitekt_spec.declare.definition.define import convert_object_to_argport
 from arkitekt_spec.declare.errors import AppContextError, RegistryFrozenError
-from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
+from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Shell, Within
 from arkitekt_spec.declare.interactions import DeclaredInteractions
 from arkitekt_spec.declare.protocol.types import AnyState
 from arkitekt_spec.declare.provider import Provider
+from arkitekt_spec.declare.routes import THING_IDENTIFIER, TRAJECTORY_IDENTIFIER
 from arkitekt_spec.declare.structures.errors import StructureRegistryError
 from arkitekt_spec.declare.structures.model import model_field
 from arkitekt_spec.declare.structures.registry import StructureRegistry
 from arkitekt_spec.declare.structures.types import (
     StateDeclaration,
 )
+from arkitekt_spec.declare.task import StateRequirement
 from arkitekt_spec.inspection import InspectedAsset
 from arkitekt_spec.scalars import JSONSerializable
 
@@ -394,6 +400,12 @@ class AppRegistry(BaseModel):
     registered_slots: dict[str, AgentSlotInput] = Field(default_factory=dict)
     registered_footprint: Extent | None = None
     """The box its agent takes in a room (:meth:`footprint`)."""
+    registered_reach: AgentReachInput | None = None
+    """What its agent could reach in theory (:meth:`reach`)."""
+    movable: bool = False
+    """Whether its agent moves within its frame and reports where its body is."""
+    registered_range: AgentRangeInput | None = None
+    """Where its agent's body may go within its frame (:meth:`range`)."""
     root: Path | None = Field(default=None, exclude=True)
     """The app's directory, which asset paths are relative to. The working directory when unset."""
     declared_catalogs: dict[str, Catalog] = Field(default_factory=dict)
@@ -919,22 +931,70 @@ class AppRegistry(BaseModel):
         self._refuse_if_frozen("the footprint")
         self.registered_footprint = extent
 
+    def reach(self, shape: Shell | Extent, *, pose: Pose | None = None) -> None:
+        """Declare what the agent could reach in theory, at its grip point.
+
+        Outside is impossible, inside only maybe: it never stands in for a taught route, and a
+        fresh taught route wins over it. Measured from its body: a movable agent reaches from
+        anywhere in its :meth:`range`.
+
+        Args:
+            shape: An arm's ``Shell("92 cm", inner="20 cm")``, or a gantry's box, centred on
+                ``pose`` and rising from it.
+            pose: Where the shell's centre (the shoulder) or the box's origin is, in the agent's
+                frame (Y up). None: the frame's origin.
+        """
+        self._refuse_if_frozen("the reach")
+        size: dict[str, Any] = (
+            {"extent": tuple(shape.as_list())}
+            if isinstance(shape, Extent)
+            else {"outer": shape.outer}
+            | ({} if shape.inner is None else {"inner": shape.inner})
+        )
+        if pose is not None:
+            size["affine_matrix"] = pose.matrix()
+        self.registered_reach = AgentReachInput(**size)
+
+    def range(self, extent: Extent, *, pose: Pose | None = None) -> None:
+        """Declare where a movable agent's body may go within its frame, when the device sets
+        it (a rail). What depends on the room (a robot driving freely), a person sets there.
+
+        Args:
+            extent: The box its body's origin stays in, centred on ``pose`` and rising from it.
+            pose: Where the box's origin is, in the agent's frame (Y up). None: the frame's.
+        """
+        self._refuse_if_frozen("the range")
+        if not self.movable:
+            raise ValueError(
+                "Only a movable agent has a range: make the app with movable=True."
+            )
+        size: dict[str, Any] = {"extent": tuple(extent.as_list())}
+        if pose is not None:
+            size["affine_matrix"] = pose.matrix()
+        self.registered_range = AgentRangeInput(**size)
+
     def slot(
         self,
         name: str,
         *,
-        pose: Pose,
+        pose: Pose | None = None,
         fit: Within | Seat | None = None,
+        anchor: str | None = None,
+        reachable_when: Sequence[StateRequirement] = (),
     ) -> None:
         """Declare a slot of the agent: one place on it to put one thing ('in', 'tips').
 
         Its pose is a contract: fixed relative to the agent's frame (where a person places it),
-        never moved by the agent. What the agent moves (a gripper) has no slot.
+        never moved by the agent. A slot the agent moves names an ``anchor``: it is drawn there,
+        and a route ends at it only at its pose, if it has one, while ``reachable_when`` holds.
 
         Args:
             name: What requirements and ``place(slot=...)`` call it.
             pose: Where a thing's base centre goes, in the agent's frame (Y up);
-                ``Pose()`` for its origin.
+                ``Pose()`` for its origin. None: nowhere fixed, no route ends there.
+            anchor: The ``<Anchor name="...">`` of its default scene blok it is drawn at.
+            reachable_when: What the agent's own state must hold when a thing is carried to or
+                from its pose.
             fit: What goes in: ``Within(Extent(...))`` whatever fits in the box,
                 ``Seat(Extent(...), "0.5 mm")`` what seats in it.
                 None: anything.
@@ -942,11 +1002,32 @@ class AppRegistry(BaseModel):
         self._refuse_if_frozen(f"the slot {name!r}")
         if name in self.registered_slots:
             raise ValueError(f"The slot {name!r} is declared twice")
+        if pose is None and anchor is None:
+            raise ValueError(f"The slot {name!r} needs a pose or an anchor")
+        if pose is None and reachable_when:
+            raise ValueError(
+                f"The slot {name!r} has no pose to be reachable at: give one"
+            )
+        if pose is not None and anchor is not None and not reachable_when:
+            raise ValueError(
+                f"The slot {name!r} moves with its anchor: say when it is at its pose "
+                "(reachable_when=[...]), or leave the pose out"
+            )
+        # Named only when given: an app without them declares what it always did.
+        moving: dict[str, Any] = {}
+        if anchor is not None:
+            moving["anchor"] = anchor
+        if reachable_when:
+            moving["reachable_when"] = tuple(
+                RouteStateRequirementInput.model_validate(r.model_dump())
+                for r in reachable_when
+            )
         self.registered_slots[name] = AgentSlotInput(
             name=name,
-            affine_matrix=pose.matrix(),
+            affine_matrix=pose.matrix() if pose is not None else None,
             extent=tuple(fit.extent.as_list()) if fit else None,  # pyright: ignore[reportArgumentType]
             seat_tolerance=fit.tolerance if isinstance(fit, Seat) else None,
+            **moving,
         )
 
     def register_asset(
@@ -1225,6 +1306,18 @@ class AppRegistry(BaseModel):
             optional["slots"] = tuple(self.registered_slots.values())
         if self.registered_footprint is not None:
             optional["footprint"] = tuple(self.registered_footprint.as_list())
+        if self.registered_reach is not None:
+            optional["reach"] = self.registered_reach
+        if self.movable:
+            optional["movable"] = True
+        for name, worker in self.hooks_registry.background_worker.items():
+            injected = getattr(worker, "injected_variables", None)
+            if injected is not None and injected.body_variables and not self.movable:
+                raise ValueError(
+                    f"{name!r} moves the agent's Body: make the app with movable=True."
+                )
+        if self.registered_range is not None:
+            optional["range"] = self.registered_range
         implementations = self.get_implementations()
         # What the port bloks of its actions read of the agent is declared by now.
         check_port_blok_reads(self)
@@ -1310,6 +1403,9 @@ class AppRegistry(BaseModel):
             registered_assets=dict(self.registered_assets),
             registered_slots=dict(self.registered_slots),
             registered_footprint=self.registered_footprint,
+            registered_reach=self.registered_reach,
+            movable=self.movable,
+            registered_range=self.registered_range,
             default_effects=self.default_effects,
             root=self.root,
             declared_catalogs=dict(self.declared_catalogs),
@@ -1348,8 +1444,34 @@ class AppRegistry(BaseModel):
                 "The agent has slots but nothing to place it by: declare "
                 "app.footprint(Extent(...)) or a default scene blok"
             )
+        self._check_moving_slots(scenes)
         for implementation in self.get_implementations():
             check_references(implementation, scenes)
+
+    def _check_moving_slots(self, scenes: set[str]) -> None:
+        """Refuse a slot at an anchor the default scene blok lacks, or whose ``reachable_when``
+        reads a state the app does not have."""
+        anchors = {
+            prop.static_value
+            for name in scenes
+            if (blok := self.registered_bloks[name]).default
+            for node in iter_nodes(blok.component)
+            if node.component == "Anchor"
+            for prop in node.props or ()
+            if prop.key == "name"
+        }
+        for slot in self.registered_slots.values():
+            if slot.anchor is not None and slot.anchor not in anchors:
+                raise ValueError(
+                    f"The slot {slot.name!r} is drawn at {slot.anchor!r}: put "
+                    f'<Anchor name="{slot.anchor}" /> in the default scene blok'
+                )
+            for requirement in slot.reachable_when or ():
+                if requirement.state not in self.states:
+                    raise ValueError(
+                        f"The slot {slot.name!r} is reachable by the state "
+                        f"{requirement.state!r}, which the app does not have"
+                    )
 
     def validate(self) -> None:
         """Check that everything registered here can actually be served.
@@ -1382,6 +1504,8 @@ class AppRegistry(BaseModel):
 
         def check(port: ArgPortInput | ReturnPortInput, where: str) -> None:
             known = resolvable.get(port.kind)
+            if port.identifier in (THING_IDENTIFIER, TRAJECTORY_IDENTIFIER):
+                return  # A carry's ports: the runtime makes them, no registry does.
             if known is not None and port.identifier is not None:
                 if port.identifier not in known:
                     kind = getattr(port.kind, "value", port.kind)

@@ -156,6 +156,7 @@ class LifecycleWithVariables(StartupWithVariables):
 
 class BackgroundWithVariables(WithVariables):
     hook_kind = "Background"
+    reports_body = True
 
 
 class ShutdownWithVariables(WithVariables):

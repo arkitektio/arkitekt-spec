@@ -95,6 +95,21 @@ class Seat:
 
 
 @dataclass(frozen=True, init=False)
+class Shell:
+    """What an arm could reach: everything within ``outer`` of its shoulder, but not closer than
+    ``inner``, measured at its grip point."""
+
+    outer: float
+    inner: float | None
+
+    def __init__(self, outer: object, *, inner: object = None) -> None:
+        object.__setattr__(self, "outer", meters(outer))
+        object.__setattr__(self, "inner", None if inner is None else meters(inner))
+        if self.outer <= 0 or not 0 <= (self.inner or 0.0) < self.outer:
+            raise ValueError("A shell's outer radius is above its inner one, and zero")
+
+
+@dataclass(frozen=True, init=False)
 class Pose:
     """Where an origin sits on its owner: moved by lengths, turned ``turn`` degrees about the
     up axis (y)."""
@@ -227,6 +242,7 @@ __all__ = [
     "Extent",
     "Pose",
     "Seat",
+    "Shell",
     "Within",
     "footprint_of",
     "glb_bounds",

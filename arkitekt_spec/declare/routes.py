@@ -11,6 +11,16 @@ At("opentrons.sample")]``). A route parameter (``Annotated[Trajectory, Route("ar
 
 which departs the holder (held until the arm is taught that route), hands the arm its taught
 trajectory, and on leaving the block reports it arrived, or, on an exception, that it is unsure.
+
+That is for a move several devices share. An action that takes a trajectory and one thing
+*carries* it, and is the whole move: held until it is taught, on the way while it runs, and
+in the target slot (or unsure) when it ends::
+
+    @app.action
+    def carry(thing: Thing, route: Trajectory) -> None:
+        run_trajectory(route.handle)
+
+    arm.carry(holder, to_stage)     # in the workflow
 """
 
 import contextlib
@@ -22,6 +32,11 @@ from arkitekt_spec.declare.geometry import Extent, Seat, Within
 
 if typing.TYPE_CHECKING:
     from arkitekt_spec.declare.task import StateRequirement
+
+
+#: What types the two arguments of an action that carries (``things.carries_of``).
+THING_IDENTIFIER = "@rekuest/thing"
+TRAJECTORY_IDENTIFIER = "@rekuest/trajectory"
 
 
 class Slot:
@@ -72,7 +87,8 @@ class _Thing(typing.Protocol):
 class Trajectory(dict[str, str]):
     """A route parameter of a workflow, and what its mover is handed once it is bound:
     ``handle`` (the mover's own name for it), ``mover``, ``source``, ``target`` and ``thing``
-    ids. Passed to an action, it travels as a dict of strings."""
+    ids. Passed to an action, it travels as a dict of strings; to one that carries a thing
+    (``arm.carry(holder, to_stage)``), as the names the server binds."""
 
     def __init__(
         self, *args: object, route: Route | None = None, **kwargs: str

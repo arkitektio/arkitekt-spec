@@ -246,6 +246,7 @@ def prepare_injected_variables(
     the app declared as such; without a registry neither is. Hooks read the app
     context through :func:`prepare_appcontext`; this is the action's side of it.
     """
+    from arkitekt_spec.declare.body import is_body
     from arkitekt_spec.declare.routes import route_of
 
     sig = inspect.signature(function)
@@ -285,4 +286,7 @@ def prepare_injected_variables(
             for key, annotation in annotations.items()
             if (route := route_of(annotation)) is not None
         },
+        body_variables=[
+            key for key, annotation in annotations.items() if is_body(annotation)
+        ],
     )

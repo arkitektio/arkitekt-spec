@@ -85,7 +85,7 @@ def test_the_base_catalog_is_one_list_named_by_its_address() -> None:
         BASE_ID,
         "base",
         4,
-        8,
+        9,
         None,
     )
     assert load_vocabulary().base_catalog == BASE_ID
@@ -252,7 +252,6 @@ def test_the_renames_of_the_design() -> None:
         "ul",
         "Fragment",
         "Overlay",
-        "Anchor",
     ):
         assert view.component(gone) is None, gone
     for new in (

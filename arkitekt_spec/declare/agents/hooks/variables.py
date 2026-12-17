@@ -36,6 +36,8 @@ class WithVariables:
     #: hook. Startup hooks run before any state exists, so only the app context
     #: can be injected there.
     injects_states: bool = True
+    #: Whether it runs while the agent is connected, and so may report its body's pose.
+    reports_body: bool = False
     #: Tells the agent this hook accepts ``bound_app=`` in ``arun``. Hook classes
     #: written against the bare protocols do not, and are called as before.
     takes_bound_app: bool = True
@@ -73,6 +75,13 @@ class WithVariables:
         injectable += list(self.injected_variables.service_client_variables)
         injectable += list(self.injected_variables.setting_variables)
         injectable += list(self.previous_state_variables)
+        if self.reports_body:
+            injectable += self.injected_variables.body_variables
+        elif self.injected_variables.body_variables:
+            raise ValueError(
+                f"{self.hook_kind} function {func.__name__} asks for the agent's Body, "
+                "which only an action or a background task reports."
+            )
         if self.injected_variables.task_variables:
             raise ValueError(
                 f"{self.hook_kind} function {func.__name__} asks for a Task, but a "

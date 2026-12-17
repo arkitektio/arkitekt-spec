@@ -728,6 +728,10 @@ def prepare_definition(
             {"return0": docstring.returns.return_name or "return0"}
         )
 
+    from arkitekt_spec.declare.things import carries_of
+
+    carries = carries_of(function, function_name)
+
     for index, (key, value) in enumerate(function_ins_annotation.items()):
         # We can skip arguments if the builder is going to provide additional arguments
         if omitfirst is not None and index < omitfirst:
@@ -742,6 +746,16 @@ def prepare_definition(
             raise DefinitionError(
                 f"Could not find type hint for {key} in {function_name}. Please provide a type hint (or default) for this argument."
             )
+
+        if carries is not None and key in (carries.thing, carries.route):
+            args.append(
+                carries.port(
+                    key,
+                    doc_param_label_map.pop(key, None),
+                    doc_param_description_map.pop(key, None),
+                )
+            )
+            continue
 
         if is_dependency_type(cls, structure_registry) or is_interactions_type(
             cls, structure_registry

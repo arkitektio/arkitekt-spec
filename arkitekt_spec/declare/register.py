@@ -372,6 +372,13 @@ def register_func(
 
     declared_fits: dict[str, Any] = {}
     workflow = config.execution == Execution.WORKFLOW
+    if (
+        implementation_details.injected_variables.body_variables
+        and not implementation_registry.movable
+    ):
+        raise DefinitionError(
+            f"{interface!r} moves the agent's Body: make the app with movable=True."
+        )
     places = Places(
         interface=interface,
         dependencies=frozenset(dependency.key for dependency in dependencies),

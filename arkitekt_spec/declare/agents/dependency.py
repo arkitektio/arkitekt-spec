@@ -45,8 +45,13 @@ def prepare_dependency_variables(
     depedency_variables: dict[str, Any] = {}
 
     from arkitekt_spec.declare.routes import unwrap
+    from arkitekt_spec.declare.things import carries_of
+
+    carries = carries_of(function, getattr(function, "__name__", "action"))
 
     for key, value in parameters.items():
+        if carries is not None and key == carries.thing:
+            continue  # an argument: the thing it carries
         cls = value.annotation
         if is_dependency_type(cls, structure_registry):
             # `Annotated[Holder, At(...)]` is a dependency on Holder.

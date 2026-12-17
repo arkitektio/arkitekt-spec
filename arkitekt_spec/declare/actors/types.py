@@ -87,6 +87,8 @@ class PreparedInjectedVariables:
     """The setting each parameter asks for (``Annotated[str, Setting(...)]``)."""
     route_variables: dict[str, tuple[Route, bool]] = field(default_factory=dict)
     """The route each parameter declares, and whether it is a family (``MultiRoute``)."""
+    body_variables: list[str] = field(default_factory=list)
+    """The parameters that receive the agent's :class:`~arkitekt_spec.declare.body.Body`."""
 
     @property
     def count(self) -> int:
@@ -97,6 +99,7 @@ class PreparedInjectedVariables:
             + len(self.app_context_variables)
             + len(self.setting_variables)
             + len(self.route_variables)
+            + len(self.body_variables)
         )
 
 

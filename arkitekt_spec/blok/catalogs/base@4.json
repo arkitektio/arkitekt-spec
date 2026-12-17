@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 8,
+ "minor": 9,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -24581,6 +24581,60 @@
     }
    ],
    "since": 8
+  },
+  {
+   "name": "Anchor",
+   "group": "scene",
+   "description": "A named point of the scene that moves with what it is on, for the room to draw a thing at: where the base centre of what a slot holds goes. Draws nothing itself.",
+   "context": "SCENE",
+   "children_context": null,
+   "inherits_context": false,
+   "accepts_children": false,
+   "downstream_of": [
+    "Scene",
+    "Space"
+   ],
+   "not_downstream_of": [],
+   "text_prop": null,
+   "props": [
+    {
+     "key": "matrix",
+     "port": {
+      "kind": "LIST",
+      "children": [
+       {
+        "key": "...",
+        "kind": "LIST",
+        "children": [
+         {
+          "key": "...",
+          "kind": "FLOAT"
+         }
+        ]
+       }
+      ]
+     },
+     "required": false,
+     "description": "Where it is from there: a 4x4 affine matrix as four rows, in meters with Y up. The identity when absent or malformed."
+    },
+    {
+     "key": "name",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": true,
+     "description": "What the app calls the point: a slot declared with `anchor=\"stage\"` is drawn at the anchor of that name."
+    },
+    {
+     "key": "node",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "The node of the enclosing model it moves with. Defaults to the model itself; outside a model, to where it stands."
+    }
+   ],
+   "since": 9
   },
   {
    "name": "Logo",

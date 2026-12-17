@@ -733,9 +733,10 @@ class RouteDeclarationInput(ActionModel):
 
 
 class RouteStateRequirementInput(ActionModel):
-    """What the mover's own state must hold to carry along a route it was taught."""
+    """What an agent's own state must hold: a mover's to carry along a route it was taught, a
+    slot's owner's for a route to end there."""
 
-    state: str = Field(description="The state's interface on the mover.")
+    state: str = Field(description="The state's interface on the agent.")
     path: str = Field(description="An RFC 6901 pointer into the state's value.")
     operator: DescriptorOperator = Field(
         description="How the value at `path` compares."
@@ -1681,7 +1682,7 @@ class AgentSlotInput(ActionModel):
         validation_alias=AliasChoices("affine_matrix", "affineMatrix"),
         serialization_alias="affineMatrix",
         default=None,
-        description="Where a thing's base centre goes, fixed in the agent's frame (a contract: the agent never moves it): a 4x4 affine matrix, row-major, in meters with Y up.",
+        description="Where a thing's base centre goes, fixed in the agent's frame (a contract: the agent never moves it): a 4x4 affine matrix, row-major, in meters with Y up. Null with an `anchor`: nowhere fixed.",
     )
     extent: tuple[float, float, float] | None = Field(
         default=None,
@@ -1692,6 +1693,53 @@ class AgentSlotInput(ActionModel):
         serialization_alias="seatTolerance",
         default=None,
         description="Set: a thing seats in it, its width and depth matching the box's within this many meters, no taller. Null: anything that fits in the box.",
+    )
+    anchor: str | None = Field(
+        default=None,
+        description="The `Anchor` of its scene blok it is drawn at. Without a pose as well, no route ends there.",
+    )
+    reachable_when: tuple[RouteStateRequirementInput, ...] | None = Field(
+        validation_alias=AliasChoices("reachable_when", "reachableWhen"),
+        serialization_alias="reachableWhen",
+        default=None,
+        description="What the agent's own state must hold for a route to end at its pose. Null: always.",
+    )
+
+
+class AgentReachInput(ActionModel):
+    """What an agent could reach in theory, in its own frame: a shell (`outer`) or a box (`extent`)."""
+
+    outer: float | None = Field(
+        default=None,
+        description="A shell's radius, in meters, around its centre (an arm's shoulder).",
+    )
+    inner: float | None = Field(
+        default=None,
+        description="In meters: closer to a shell's centre than this it cannot reach.",
+    )
+    extent: tuple[float, float, float] | None = Field(
+        default=None,
+        description="[x, y, z] in meters: a box (a gantry's), centred on its origin and rising from it.",
+    )
+    affine_matrix: tuple[tuple[float, ...], ...] | None = Field(
+        validation_alias=AliasChoices("affine_matrix", "affineMatrix"),
+        serialization_alias="affineMatrix",
+        default=None,
+        description="Where the shell's centre or the box's origin is in the agent's frame: a 4x4 affine matrix, row-major, in meters with Y up. Null: the frame's origin.",
+    )
+
+
+class AgentRangeInput(ActionModel):
+    """Where a movable agent's body may go within its frame: a box."""
+
+    extent: tuple[float, float, float] = Field(
+        description="[x, y, z] in meters: a box, centred on its origin and rising from it.",
+    )
+    affine_matrix: tuple[tuple[float, ...], ...] | None = Field(
+        validation_alias=AliasChoices("affine_matrix", "affineMatrix"),
+        serialization_alias="affineMatrix",
+        default=None,
+        description="Where the box's origin is in the agent's frame: a 4x4 affine matrix, row-major, in meters with Y up. Null: the frame's origin.",
     )
 
 
@@ -1749,6 +1797,18 @@ class ImplementAgentInput(AgentRules, ActionModel):
     footprint: tuple[float, float, float] | None = Field(
         default=None,
         description="[x, y, z] in meters: the box it takes in a room, its origin the base centre of its frame.",
+    )
+    reach: AgentReachInput | None = Field(
+        default=None,
+        description="What it could reach in theory: outside is impossible, inside only maybe. Null: unknown, unchecked.",
+    )
+    movable: bool | None = Field(
+        default=None,
+        description="It moves within its frame and reports where its body is.",
+    )
+    range: AgentRangeInput | None = Field(
+        default=None,
+        description="Where its body may go in its frame (a rail). Null: unknown, unchecked.",
     )
     hash: str | None = Field(
         default=None,

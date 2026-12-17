@@ -11,7 +11,7 @@ import pytest
 from arkitekt_spec.declare.app import AppRegistry
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.errors import RegistryFrozenError
-from arkitekt_spec.declare.geometry import Extent, Pose
+from arkitekt_spec.declare.geometry import Extent, Pose, Shell
 from arkitekt_spec.declare.structures.errors import StructureDefinitionError
 
 
@@ -124,13 +124,20 @@ def test_a_snapshot_carries_the_protocols_in_maps_of_its_own() -> None:
 
 
 def test_a_snapshot_registers_what_the_declaration_does() -> None:
-    """A run registers from its snapshot: slots and footprint included."""
+    """A run registers from its snapshot: slots, footprint, reach and range included."""
     registry = AppRegistry()
+    registry.movable = True
+    registry.range(Extent("4 m", "0 m", "0 m"))
     registry.footprint(Extent("40 cm", "45 cm", "40 cm"))
     registry.slot("insert", pose=Pose("0 m", "25 cm", "10 cm"))
+    registry.reach(Shell("92 cm", inner="20 cm"), pose=Pose(y="15 cm"))
 
     snapshot = registry.snapshot()
 
+    reach = snapshot.to_registered_agent_input().reach
+    assert reach is not None and (reach.outer, reach.inner) == (0.92, 0.2)
+    range_ = snapshot.to_registered_agent_input().range
+    assert range_ is not None and range_.extent == (4.0, 0.0, 0.0)
     assert snapshot.to_registered_agent_input() == registry.to_registered_agent_input()
     assert [slot.name for slot in snapshot.to_registered_agent_input().slots or ()] == [
         "insert"

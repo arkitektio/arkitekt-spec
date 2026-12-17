@@ -14,8 +14,12 @@ from typing import TypeVar
 
 from arkitekt_spec.actions import (
     AgentSlotInput,
+    ArgPortInput,
+    DescriptorOperator,
     ImplementationInput,
     PlaceRequirementInput,
+    PortKind,
+    RequiresInput,
     RouteDeclarationInput,
     RouteStateRequirementInput,
     TeachingInput,
@@ -25,11 +29,14 @@ from arkitekt_spec.actions import (
 from arkitekt_spec.declare.blok.origin import declared_at
 from arkitekt_spec.declare.definition.demands import demand
 from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
-from arkitekt_spec.declare.markers import PROTOCOL, stamp
+from arkitekt_spec.declare.markers import PROTOCOL, marker_of, stamp
 from arkitekt_spec.declare.routes import (
+    THING_IDENTIFIER,
+    TRAJECTORY_IDENTIFIER,
     Slot,
     Slots,
     Taught,
+    Trajectory,
     at_of,
     route_of,
     teaching_of,
@@ -53,6 +60,11 @@ class Vendor:
 
 class Thing:
     """What every thing does: say where it is now."""
+
+    @property
+    def id(self) -> str:
+        """Its id, for the action that carries it; a workflow only names it."""
+        raise NotImplementedError
 
     @demand(app=THING_APP, key="place", match_ports=False)
     def place(self, on: str, slot: str) -> None:
@@ -118,8 +130,7 @@ def thing(
                 arm: Arm,
                 to_stage: Annotated[Trajectory, Route("arm", "bench.left", "scope.stage")],
             ) -> None:
-                with to_stage.moving(holder):
-                    arm.move_sample(to_stage)
+                arm.carry(holder, to_stage)
     """
     at = declared_at()
 
@@ -358,4 +369,86 @@ def teaches_of(function: object, interface: str) -> TeachingInput | None:
         requires=tuple(
             RouteStateRequirementInput.model_validate(r.model_dump()) for r in requires
         ),
+    )
+
+
+#: The descriptor of a thing: its design's label.
+LABEL = "@rekuest/label"
+
+
+@dataclass(frozen=True)
+class Carries:
+    """The two parameters of an action that carries: its thing, and the route it goes along."""
+
+    thing: str
+    route: str
+    #: Only a thing of this label (``plate: Plate``).
+    label: str | None = None
+
+    def port(
+        self, key: str, label: str | None = None, description: str | None = None
+    ) -> ArgPortInput:
+        """The argument ``key``, one of the two, as its port."""
+        if key == self.thing:
+            only = RequiresInput(
+                key=LABEL, operator=DescriptorOperator.EQUALS, value=self.label
+            )
+            return ArgPortInput(
+                key=key,
+                kind=PortKind.STRUCTURE,
+                identifier=THING_IDENTIFIER,
+                label=label,
+                nullable=False,
+                description=description or "The thing it carries.",
+                requires=(only,) if self.label else None,
+            )
+        return ArgPortInput(
+            key=key,
+            kind=PortKind.MODEL,
+            identifier=TRAJECTORY_IDENTIFIER,
+            label=label,
+            nullable=False,
+            description=description or "The route it carries it along.",
+            # `handle` and `thing` are the server's to fill, when it can be used.
+            children=tuple(
+                ArgPortInput(
+                    key=part,
+                    kind=PortKind.STRING,
+                    nullable=part in ("handle", "thing"),
+                )
+                for part in ("handle", "mover", "source", "target", "thing")
+            ),
+        )
+
+
+def carries_of(function: object, interface: str) -> Carries | None:
+    """The thing an action carries, and along what: it takes a ``Trajectory`` and one ``Thing``.
+
+    Raises:
+        ValueError: With two of either: which one moves could not be told.
+    """
+    hints = {
+        key: (annotation, base)
+        for key, annotation in _annotations(function).items()
+        if key != "return" and isinstance(base := unwrap(annotation), type)
+    }
+    routes = [
+        key
+        for key, (annotation, base) in hints.items()
+        if issubclass(base, Trajectory) and route_of(annotation) is None
+    ]
+    things = [key for key, (_, base) in hints.items() if issubclass(base, Thing)]
+    if not routes or not things:
+        return None
+    if len(things) > 1 or len(routes) > 1:
+        many = things if len(things) > 1 else routes
+        raise ValueError(
+            f"{interface}: an action carries one thing along one trajectory; with "
+            f"{' and '.join(many)}, which one moves cannot be told. Make it one action per move."
+        )
+    mark = marker_of(hints[things[0]][1], PROTOCOL)
+    return Carries(
+        thing=things[0],
+        route=routes[0],
+        label=mark.thing.label if mark is not None and mark.thing else None,
     )
