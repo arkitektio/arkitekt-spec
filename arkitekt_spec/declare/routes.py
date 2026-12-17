@@ -138,8 +138,8 @@ class Trajectory(dict[str, str]):
     def taking(self, thing: object, into: str) -> Move:
         """Take ``thing`` out of the route's source slot into one of the robot's own, its
         gripper. Once the block ends it is there, still this task's alone to move, and others
-        may reach into the source slot. :meth:`putting` it down may have to wait, or be refused
-        because something is there: :meth:`moving` knows that before it grips.
+        may reach into the source slot. :meth:`putting` it down may have to wait, with the
+        thing in the gripper: :meth:`moving` waits before it grips.
 
         In an async function, ``async with`` it."""
         mover = self._own()

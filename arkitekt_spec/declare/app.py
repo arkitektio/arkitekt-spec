@@ -981,6 +981,7 @@ class AppRegistry(BaseModel):
         fit: Within | Seat | None = None,
         anchor: str | None = None,
         reachable_when: Sequence[StateRequirement] = (),
+        locks: Sequence[str] = (),
     ) -> None:
         """Declare a slot of the agent: one place on it to put one thing ('in', 'tips').
 
@@ -995,6 +996,8 @@ class AppRegistry(BaseModel):
             anchor: The ``<Anchor name="...">`` of its default scene blok it is drawn at.
             reachable_when: What the agent's own state must hold when a thing is carried to or
                 from its pose.
+            locks: The agent's locks (``"motion"``) whoever reaches into it has meanwhile, so it
+                stays where it is.
             fit: What goes in: ``Within(Extent(...))`` whatever fits in the box,
                 ``Seat(Extent(...), "0.5 mm")`` what seats in it.
                 None: anything.
@@ -1022,6 +1025,8 @@ class AppRegistry(BaseModel):
                 RouteStateRequirementInput.model_validate(r.model_dump())
                 for r in reachable_when
             )
+        if locks:
+            moving["locks"] = tuple(dict.fromkeys(locks))
         self.registered_slots[name] = AgentSlotInput(
             name=name,
             affine_matrix=pose.matrix() if pose is not None else None,
@@ -1449,8 +1454,9 @@ class AppRegistry(BaseModel):
             check_references(implementation, scenes)
 
     def _check_moving_slots(self, scenes: set[str]) -> None:
-        """Refuse a slot at an anchor the default scene blok lacks, or whose ``reachable_when``
-        reads a state the app does not have."""
+        """Refuse a slot at an anchor the default scene blok lacks, whose ``reachable_when``
+        reads a state the app does not have, or with a lock none of its actions takes."""
+        known = {lock.key for lock in self.get_locks()}
         anchors = {
             prop.static_value
             for name in scenes
@@ -1465,6 +1471,11 @@ class AppRegistry(BaseModel):
                 raise ValueError(
                     f"The slot {slot.name!r} is drawn at {slot.anchor!r}: put "
                     f'<Anchor name="{slot.anchor}" /> in the default scene blok'
+                )
+            if unknown := set(slot.locks or ()) - known:
+                raise ValueError(
+                    f"The slot {slot.name!r} needs the lock {min(unknown)!r}, which none of "
+                    "the app's actions takes (`@app.action(locks=[...])`)"
                 )
             for requirement in slot.reachable_when or ():
                 if requirement.state not in self.states:

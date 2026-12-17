@@ -1708,6 +1708,10 @@ class AgentSlotInput(ActionModel):
         default=None,
         description="What the agent's own state must hold for a route to end at its pose. Null: always.",
     )
+    locks: tuple[str, ...] | None = Field(
+        default=None,
+        description="The agent's locks whoever reaches into it needs. Null: none.",
+    )
 
 
 class AgentReachInput(ActionModel):

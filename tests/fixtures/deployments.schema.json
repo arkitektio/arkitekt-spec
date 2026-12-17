@@ -829,6 +829,22 @@
           "description": "[x, y, z] in meters: its box, centred on its origin and rising from it. Null: a point, fit unchecked.",
           "title": "Extent"
         },
+        "locks": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's locks whoever reaches into it needs. Null: none.",
+          "title": "Locks"
+        },
         "name": {
           "description": "'in', 'out', 'tips'",
           "minLength": 1,
