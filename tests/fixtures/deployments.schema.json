@@ -1456,7 +1456,8 @@
       "enum": [
         "MODEL_3D",
         "IMAGE",
-        "CAD"
+        "CAD",
+        "FRAME"
       ],
       "title": "AssetKind",
       "type": "string"
