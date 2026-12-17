@@ -96,14 +96,17 @@ def test_moving_without_a_runtime_is_only_the_block() -> None:
         assert route.handle == "a"
 
 
-def test_taking_and_putting_are_the_robots_own() -> None:
+def test_moving_is_the_robots_own() -> None:
     thing, route = object(), Trajectory(handle="a")
     with route.taking(thing, into="gripper"):
         pass
     with route.putting(thing):
         pass
-    with pytest.raises(TypeError, match="a robot's own"):
-        Trajectory(route=Route("arm", "a.a", "b.b")).taking(thing, into="gripper")
+    planned = Trajectory(route=Route("arm", "a.a", "b.b"))
+    with pytest.raises(TypeError, match="in its own action"):
+        planned.taking(thing, into="gripper")
+    with pytest.raises(TypeError, match="in its own action"), planned.moving(thing):
+        pass
 
 
 def test_a_route_without_a_thing_stays_a_dict() -> None:

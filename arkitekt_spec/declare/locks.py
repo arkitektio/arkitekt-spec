@@ -7,7 +7,8 @@ during which that agent does nothing else that needs it. What the run calls insi
         microscope.to_load_position()
         arm.carry(holder, to_stage)
 
-Several at once: ``with locked(microscope.motion, stainer.door):``.
+Several at once: ``with locked(microscope.motion, stainer.door):``. A thing's is
+``holder.moving``, which every thing has.
 """
 
 from types import TracebackType

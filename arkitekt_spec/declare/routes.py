@@ -4,23 +4,15 @@ A protocol demands slots of the agent bound to it (``sample: Annotated[Slot, Ext
 a family ``rack: Slots``); a thing design declares its own (``holder: Annotated[Slot, Pose(...),
 Seat(...)]``), demanded of the thing bound to it. A thing parameter says where it must be first (``Annotated[Holder,
 At("opentrons.sample")]``). A route parameter (``Annotated[Trajectory, Route("arm",
-"opentrons.sample", "microscope.stage")]``) is never an argument: it is bound when it is used::
+"opentrons.sample", "microscope.stage")]``) is never an argument: the workflow hands it to the
+robot, held until it is taught, and the robot moves the thing in its own action::
 
-    with to_stage.moving(holder):
-        arm.move_sample(to_stage)
-
-which departs the holder (held until the arm is taught that route), hands the arm its taught
-trajectory, and on leaving the block reports it arrived, or, on an exception, that it is unsure.
-
-That is for a move several devices share. Mostly the robot moves by itself, in its own action,
-which takes the thing and the trajectory as arguments, held until it is taught::
+    arm.carry(holder, to_stage)     # in the workflow
 
     @app.action(locks=["motion"])
     def carry(thing: Thing, route: Trajectory) -> None:
         with route.moving(thing):
             run_trajectory(route.handle)
-
-    arm.carry(holder, to_stage)     # in the workflow
 
 Entering waits until nobody else moves the thing or reaches into either slot. A robot whose
 gripper is a slot of its own (``app.slot("gripper", anchor="gripper")``) can take it in two
@@ -85,14 +77,6 @@ class Route:
         )
 
 
-class _Thing(typing.Protocol):
-    """A bound thing dependency, as a route sees it."""
-
-    def depart(self, mover: str, source: str, target: str) -> dict[str, str]: ...
-    def arrive(self) -> None: ...
-    def unsure(self, reason: str | None = None) -> None: ...
-
-
 class Move(
     contextlib.AbstractContextManager[None],
     contextlib.AbstractAsyncContextManager[None],
@@ -137,10 +121,6 @@ class Trajectory(dict[str, str]):
         """The mover's own name for the route (a trajectory), once bound."""
         return self["handle"]
 
-    def _bound(self, values: dict[str, str]) -> None:
-        self.clear()
-        self.update(values)
-
     def stayed(self) -> None:
         """Say, inside :meth:`moving`, :meth:`taking` or :meth:`putting`, that the thing never
         left the slot it was in (the grip failed): it is there, however the block ends."""
@@ -149,8 +129,8 @@ class Trajectory(dict[str, str]):
     def _own(self) -> Mover | None:
         if self.route is not None:
             raise TypeError(
-                "Taking and putting are a robot's own, in its action: a workflow moves a "
-                "thing with `route.moving(thing)`."
+                "A robot moves a thing, in its own action: a workflow hands it the thing and "
+                "the route (`arm.carry(holder, to_stage)`)."
             )
         self.left = True
         return self._mover
@@ -176,50 +156,16 @@ class Trajectory(dict[str, str]):
         """Move ``thing`` along this route: on its way from entering (which waits until it may
         be moved), there when the block ends, and unsure if it raises. Without a runtime (a
         test calls the action), only the block."""
-        self.left, route = True, self.route
-        if route is None:
-            with (
-                self._mover.moving(self, thing)
-                if self._mover
-                else contextlib.nullcontext()
-            ):
-                yield self
-            return
-        moved = typing.cast(_Thing, thing)
-        self._bound(
-            moved.depart(mover=route.mover, source=route.source, target=route.target)
-        )
-        try:
+        mover = self._own()
+        with mover.moving(self, thing) if mover else contextlib.nullcontext():
             yield self
-        except Exception as error:
-            moved.unsure(reason=str(error) or type(error).__name__)
-            raise
-        moved.arrive()
 
     @contextlib.asynccontextmanager
     async def amoving(self, thing: object) -> AsyncIterator["Trajectory"]:
         """:meth:`moving` in an async function."""
-        self.left, route = True, self.route
-        if route is None:
-            async with (
-                self._mover.moving(self, thing)
-                if self._mover
-                else contextlib.nullcontext()
-            ):
-                yield self
-            return
-        moved = typing.cast(typing.Any, thing)
-        self._bound(
-            await moved.depart.acall(
-                mover=route.mover, source=route.source, target=route.target
-            )
-        )
-        try:
+        mover = self._own()
+        async with mover.moving(self, thing) if mover else contextlib.nullcontext():
             yield self
-        except Exception as error:
-            await moved.unsure.acall(reason=str(error) or type(error).__name__)
-            raise
-        await moved.arrive.acall()
 
 
 class Teaching(dict[str, str]):

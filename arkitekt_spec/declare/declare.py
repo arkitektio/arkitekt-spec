@@ -295,8 +295,8 @@ class DeclaredAgentProtocol(Generic[Agent]):
             if is_lock(annotation):
                 if self.thing is not None:
                     raise DefinitionError(
-                        f"{func.__qualname__}.{dependency_key}: a thing has one lock, taken by "
-                        "`with route.moving(thing)`; only an agent's locks are demanded"
+                        f"{func.__qualname__}.{dependency_key}: a thing has one lock, `moving`, "
+                        "and every thing has it; only an agent's locks are demanded"
                     )
                 self.locks.append(dependency_key)
                 continue

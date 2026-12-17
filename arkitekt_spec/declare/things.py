@@ -29,6 +29,7 @@ from arkitekt_spec.actions import (
 from arkitekt_spec.declare.blok.origin import declared_at
 from arkitekt_spec.declare.definition.demands import demand
 from arkitekt_spec.declare.geometry import Extent, Pose, Seat, Within
+from arkitekt_spec.declare.locks import Lock
 from arkitekt_spec.declare.markers import PROTOCOL, marker_of, stamp
 from arkitekt_spec.declare.routes import (
     THING_IDENTIFIER,
@@ -66,25 +67,22 @@ class Thing:
         """Its id, for the action that carries it; a workflow only names it."""
         raise NotImplementedError
 
+    @property
+    def moving(self) -> Lock:
+        """For a workflow: nobody else moves it for a block. What the run calls and hands it to
+        may, one after the other::
+
+            with holder.moving:
+                arm.carry(holder, to_stage)
+                microscope.image()
+                arm.carry(holder, back)
+
+        A robot's action moves it with ``route.moving(thing)`` instead."""
+        raise NotImplementedError
+
     @demand(app=THING_APP, key="place", match_ports=False)
     def place(self, on: str, slot: str) -> None:
         """Say where it is: in the slot ``slot`` of ``on`` (an agent's or a thing's id)."""
-        ...
-
-    @demand(app=THING_APP, key="depart", match_ports=False)
-    def depart(self, mover: str, source: str, target: str) -> dict[str, str]:
-        """It is carried along a route of the calling workflow; returns the mover's trajectory.
-        Called by ``route.moving(thing)``."""
-        ...
-
-    @demand(app=THING_APP, key="arrive", match_ports=False)
-    def arrive(self) -> None:
-        """The move it departed on succeeded."""
-        ...
-
-    @demand(app=THING_APP, key="unsure", match_ports=False)
-    def unsure(self, reason: str | None = None) -> None:
-        """The move it departed on failed."""
         ...
 
 
