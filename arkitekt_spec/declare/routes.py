@@ -22,7 +22,14 @@ which takes the thing and the trajectory as arguments, held until it is taught::
 
     arm.carry(holder, to_stage)     # in the workflow
 
-Entering waits until nobody else moves the thing or uses the target slot.
+Entering waits until nobody else moves the thing or reaches into either slot. A robot whose
+gripper is a slot of its own (``app.slot("gripper", anchor="gripper")``) can take it in two
+steps, and gives the source slot back while it carries::
+
+    with route.taking(thing, into="gripper"):
+        ...
+    with route.putting(thing):
+        ...
 """
 
 import contextlib
@@ -86,16 +93,21 @@ class _Thing(typing.Protocol):
     def unsure(self, reason: str | None = None) -> None: ...
 
 
+class Move(
+    contextlib.AbstractContextManager[None],
+    contextlib.AbstractAsyncContextManager[None],
+    typing.Protocol,
+):
+    """A block in which a thing is moved, entered with ``with`` or ``async with``."""
+
+
 class Mover(typing.Protocol):
     """Who moves things along a route it was handed: the runtime, for the robot's action. It
     takes the locks, and says where the thing is."""
 
-    def moving(
-        self, route: "Trajectory", thing: object
-    ) -> contextlib.AbstractContextManager[None]: ...
-    def amoving(
-        self, route: "Trajectory", thing: object
-    ) -> contextlib.AbstractAsyncContextManager[None]: ...
+    def moving(self, route: "Trajectory", thing: object) -> Move: ...
+    def taking(self, route: "Trajectory", thing: object, into: str) -> Move: ...
+    def putting(self, route: "Trajectory", thing: object) -> Move: ...
 
 
 class Trajectory(dict[str, str]):
@@ -130,9 +142,34 @@ class Trajectory(dict[str, str]):
         self.update(values)
 
     def stayed(self) -> None:
-        """Say, inside :meth:`moving`, that the thing never left its slot (the grip failed): it
-        is where it was, however the block ends."""
+        """Say, inside :meth:`moving`, :meth:`taking` or :meth:`putting`, that the thing never
+        left the slot it was in (the grip failed): it is there, however the block ends."""
         self.left = False
+
+    def _own(self) -> Mover | None:
+        if self.route is not None:
+            raise TypeError(
+                "Taking and putting are a robot's own, in its action: a workflow moves a "
+                "thing with `route.moving(thing)`."
+            )
+        self.left = True
+        return self._mover
+
+    def taking(self, thing: object, into: str) -> Move:
+        """Take ``thing`` out of the route's source slot into one of the robot's own, its
+        gripper. Once the block ends it is there, still this task's alone to move, and others
+        may reach into the source slot. :meth:`putting` it down may have to wait, or be refused
+        because something is there: :meth:`moving` knows that before it grips.
+
+        In an async function, ``async with`` it."""
+        mover = self._own()
+        return mover.taking(self, thing, into) if mover else contextlib.nullcontext()
+
+    def putting(self, thing: object) -> Move:
+        """Put the ``thing`` it took (:meth:`taking`) into the route's target slot: there when
+        the block ends, and anyone's to move again."""
+        mover = self._own()
+        return mover.putting(self, thing) if mover else contextlib.nullcontext()
 
     @contextlib.contextmanager
     def moving(self, thing: object) -> Iterator["Trajectory"]:
@@ -165,7 +202,7 @@ class Trajectory(dict[str, str]):
         self.left, route = True, self.route
         if route is None:
             async with (
-                self._mover.amoving(self, thing)
+                self._mover.moving(self, thing)
                 if self._mover
                 else contextlib.nullcontext()
             ):

@@ -2,6 +2,8 @@
 
 from typing import Annotated
 
+import pytest
+
 from arkitekt_spec.declare.app import AppRegistry
 from arkitekt_spec.declare.locks import Lock
 from arkitekt_spec.declare.routes import Route, Trajectory
@@ -92,6 +94,16 @@ def test_a_protocol_demands_locks() -> None:
 def test_moving_without_a_runtime_is_only_the_block() -> None:
     with Trajectory(handle="a").moving(object()) as route:
         assert route.handle == "a"
+
+
+def test_taking_and_putting_are_the_robots_own() -> None:
+    thing, route = object(), Trajectory(handle="a")
+    with route.taking(thing, into="gripper"):
+        pass
+    with route.putting(thing):
+        pass
+    with pytest.raises(TypeError, match="a robot's own"):
+        Trajectory(route=Route("arm", "a.a", "b.b")).taking(thing, into="gripper")
 
 
 def test_a_route_without_a_thing_stays_a_dict() -> None:
