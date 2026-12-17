@@ -177,6 +177,7 @@ _ASSET_FORMATS: dict[AssetKind, tuple[frozenset[str], tuple[bytes, ...]]] = {
     ),
     # A binary STL starts with any 80 bytes: nothing to check.
     AssetKind.CAD: (frozenset({".step", ".stp", ".stl", ".3mf"}), (b"",)),
+    AssetKind.FRAME: (frozenset({".html"}), (b"",)),
 }
 
 

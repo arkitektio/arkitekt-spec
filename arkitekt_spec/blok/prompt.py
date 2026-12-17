@@ -249,6 +249,8 @@ def component_signature(
         for prop in component.props
         if prop.key not in skipped
     )
+    if component.open_props:
+        props += (", " if props else "") + "any prop, onName: CALLBACK(event.*)"
     text = f"[{component.text_prop}]" if component.text_prop else ""
     tail = []
     if component.accepts_children:

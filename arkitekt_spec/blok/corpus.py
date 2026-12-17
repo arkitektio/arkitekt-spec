@@ -1119,6 +1119,14 @@ CHECKS: Sequence[Check] = (
         dependencies=(_SELF,),
     ),
     Check(
+        "an open component's own props: any value, an on<Name> one a callback",
+        '<Blok kind="custom" context="panel"><local name="picked" />'
+        "<Frame source={agents.viz.assets.plot} cells={picked} other={picked.set(1)} "
+        "onPick={picked.set(event.id)} onBroken={picked} /></Blok>",
+        ("callback.not_callback", "callback.unbound"),
+        dependencies=None,
+    ),
+    Check(
         "an unknown event field",
         '<Blok kind="agent" context="panel"><Slider onChange={self.move_to(position: event.nope)} /></Blok>',
         ("callback.event_field",),

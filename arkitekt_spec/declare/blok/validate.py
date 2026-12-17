@@ -173,6 +173,8 @@ def is_open(match: Match) -> bool:
 
 
 _KINDS = {kind.value: kind for kind in PortKind}
+_OPEN_EVENT = re.compile(r"on[A-Z]")
+"""An open component's callback prop: ``on`` and a capital (``onDoThis``)."""
 _VERBS = {function: verb for verb, function in QUERY_SUGAR.items()}
 _LOCAL_EFFECTS = frozenset(LOCAL_SUGAR.values())
 _TOGGLE = LOCAL_SUGAR["toggle"]
@@ -1317,7 +1319,7 @@ class _Checker:
         present = {prop.key for prop in node.props or ()}
         known = {prop.key for prop in spec.props} | {WHEN_PROP, *TIMING_PROPS}
         unknown = sorted(present - known)
-        if unknown:
+        if unknown and not spec.open_props:
             self.add(
                 "catalog.props",
                 node.id,
@@ -1439,7 +1441,11 @@ class _Checker:
             )
         )
         kind = prop_spec.port.kind if prop_spec is not None else None
-        if prop_spec is not None:
+        # An open component's own prop: a callback by its name alone.
+        open_prop = prop_spec is None and spec is not None and spec.open_props
+        if open_prop:
+            kind = CALLBACK_KIND if _OPEN_EVENT.match(prop.key) else None
+        if prop_spec is not None or open_prop:
             if kind == CALLBACK_KIND and has_value and not holds:
                 self.add(
                     "callback.unbound", node.id, key=prop.key, component=node.component

@@ -170,6 +170,8 @@ class ComponentSpec:
     """The service it needs where it is drawn (``mikro``); None: none beyond the host's own."""
     since: int = 0
     """The minor version of its catalog that added it; 0: there from the start."""
+    open_props: bool = False
+    """Takes any prop beside its own; an ``on<Name>`` one is a callback (``<Frame>``)."""
     group: str | None = dataclass_field(default=None, compare=False)
     """The family it is listed under (``language``, ``ui``, ``html``, ``run``, ``scene``, ``logo``)."""
     touch: str | None = dataclass_field(default=None, compare=False)
@@ -378,6 +380,7 @@ def _parse_components(
                 kinds=tuple(entry.get("kinds") or ()),
                 service=entry.get("service") or None,
                 since=int(entry.get("since") or 0),
+                open_props=bool(field(entry, "open_props") or False),
                 group=entry.get("group") or None,
                 touch=entry.get("touch") or None,
                 catalog=f"{raw.get('name')}@{version}"

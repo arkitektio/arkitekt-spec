@@ -1624,11 +1624,18 @@ class AssetKind(str, Enum):
     """An image: a PNG, JPEG or WebP file."""
     CAD = "CAD"
     """A file to make a part from: STEP, STL or 3MF. Downloaded, never drawn."""
+    FRAME = "FRAME"
+    """One self-contained HTML file a ``<Frame>`` runs sandboxed."""
 
     @property
     def label(self) -> str:
         """The kind as it is said: ``3D model``, ``image``."""
-        return {"MODEL_3D": "3D model", "IMAGE": "image", "CAD": "CAD file"}[self.value]
+        return {
+            "MODEL_3D": "3D model",
+            "IMAGE": "image",
+            "CAD": "CAD file",
+            "FRAME": "frame",
+        }[self.value]
 
 
 #: The longest ``source`` an asset may name.

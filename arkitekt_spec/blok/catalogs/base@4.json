@@ -2,7 +2,7 @@
  "id": "https://arkitekt.live/catalogs/base/v4",
  "name": "base",
  "version": 4,
- "minor": 9,
+ "minor": 10,
  "extends": null,
  "description": "The base catalog: everything every renderer draws. The language's own elements (control flow, async boundaries, the Blok element, the declarations, text), the html components, the structure and run parts a host supplies, the scene and the logo shapes. A renderer speaks it whole, in the contexts it draws; functions and effects are in vocabulary.json.",
  "components": [
@@ -22891,6 +22891,54 @@
      "description": "CSS height of the list; it scrolls inside it. Fills its parent when left out."
     }
    ]
+  },
+  {
+   "name": "Frame",
+   "group": "ui",
+   "description": "Runs a frame asset sandboxed. Every other prop is handed to it as data; an on<Name> prop is the callback it calls as <name> (onDoThis: doThis), with its payload as event.",
+   "context": "PANEL",
+   "children_context": null,
+   "inherits_context": false,
+   "accepts_children": false,
+   "downstream_of": [],
+   "not_downstream_of": [],
+   "text_prop": null,
+   "props": [
+    {
+     "key": "className",
+     "port": {
+      "kind": "STRING"
+     },
+     "required": false,
+     "description": "Extra Tailwind classes appended to the element."
+    },
+    {
+     "key": "sizing",
+     "port": {
+      "kind": "STRING",
+      "choices": [
+       {
+        "value": "content"
+       },
+       {
+        "value": "fill"
+       }
+      ]
+     },
+     "required": false,
+     "description": "content: as tall as the bundle says it is (the default); fill: as large as its parent."
+    },
+    {
+     "key": "source",
+     "port": {
+      "kind": "ASSET"
+     },
+     "required": true,
+     "description": "The bundle to run: a frame asset its app registered (one self-contained HTML file), as in `{self.assets.cell_plot}`."
+    }
+   ],
+   "open_props": true,
+   "since": 10
   },
   {
    "name": "args",

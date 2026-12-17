@@ -85,7 +85,7 @@ def test_the_base_catalog_is_one_list_named_by_its_address() -> None:
         BASE_ID,
         "base",
         4,
-        9,
+        10,
         None,
     )
     assert load_vocabulary().base_catalog == BASE_ID
@@ -569,6 +569,30 @@ def test_a_literal_outside_the_values_is_a_catalog_warning() -> None:
             '<Blok kind="agent" context="panel"><Button variant="loud">Go</Button></Blok>',
             mode="strict",
         )
+
+
+def test_an_open_component_takes_any_prop_and_its_on_props_are_callbacks() -> None:
+    from arkitekt_spec.declare.blok.validate import validate_bsx
+
+    def frame(props: str) -> str:
+        return (
+            '<Blok kind="custom" context="panel"><local name="picked" />'
+            f"<Frame source={{agents.viz.assets.plot}} {props} /></Blok>"
+        )
+
+    assert (
+        validate_bsx(
+            frame(
+                "cells={picked} onPick={picked.set(event.id)} "
+                "onAcquire={agents.scope.acquire(at: event.position)}"
+            )
+        )
+        == []
+    )
+    with pytest.raises(BlokError, match="callback.not_callback"):
+        validate_bsx(frame("cells={picked.set(1)}"))
+    with pytest.raises(BlokError, match="callback.unbound"):
+        validate_bsx(frame("onPick={picked}"))
 
 
 def test_what_takes_text_is_the_catalogs_to_say() -> None:
