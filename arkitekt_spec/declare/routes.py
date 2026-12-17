@@ -179,7 +179,9 @@ class Teaching(dict[str, str]):
 class Taught(typing.NamedTuple):
     """What a teaching action returns: its own name for the route (handed back when the route
     is used) and, if it can, the poses it passes, each a row-major 4x4 (16 numbers) in its own frame
-    (meters, Y up), to draw."""
+    (meters, Y up), to draw. Whoever carries by way of a gripper also asks, and keeps with its
+    trajectory, where it is clear of the source slot and where it enters the target: there
+    :meth:`Trajectory.taking` ends and :meth:`Trajectory.putting` begins."""
 
     handle: str
     points: list[list[float]] | None = None
