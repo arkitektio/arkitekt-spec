@@ -53,7 +53,8 @@ def test_the_thing_it_carries_is_an_argument_on_both_sides() -> None:
     workflow = caller.implementations["load"]
     assert not workflow.definition.args
     arm = next(d for d in workflow.dependencies or () if d.key == "arm")
-    (demanded,) = arm.action_dependencies or ()
+    assert arm.action_dependencies is not None
+    (demanded,) = arm.action_dependencies
     assert demanded.definition is not None
     assert demanded.definition.args == implementation.definition.args
 
@@ -87,7 +88,9 @@ def test_a_protocol_demands_locks() -> None:
         """Image."""
 
     registry.register_workflow(image)
-    (scope,) = registry.implementations["image"].dependencies or ()
+    dependencies = registry.implementations["image"].dependencies
+    assert dependencies is not None
+    (scope,) = dependencies
     assert scope.locks == ("motion",)
 
 

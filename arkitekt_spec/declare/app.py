@@ -1465,7 +1465,8 @@ class AppRegistry(BaseModel):
             for node in iter_nodes(blok.component)
             if node.component == "Anchor"
             for prop in node.props or ()
-            if prop.key == "name"
+            # A name that is not a plain string names no anchor (and is unhashable).
+            if prop.key == "name" and isinstance(prop.static_value, str)
         }
         for slot in self.registered_slots.values():
             if slot.anchor is not None and slot.anchor not in anchors:

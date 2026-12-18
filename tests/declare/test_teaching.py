@@ -56,4 +56,7 @@ def test_a_teaching_action_is_refused_unless_it_teaches_one_route(which: str) ->
         return "t"
 
     with pytest.raises(ValueError, match="one route|returns Taught"):
-        registry.register_action(two if which == "two routes" else untaught)
+        if which == "two routes":
+            registry.register_action(two)
+        else:
+            registry.register_action(untaught)
