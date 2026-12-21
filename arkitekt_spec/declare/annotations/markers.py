@@ -15,6 +15,8 @@ from the top-level :mod:`rekuest` package::
     ) -> int: ...
 """
 
+import math
+from dataclasses import dataclass
 from typing import TypeVar
 
 from arkitekt_spec.actions import (
@@ -159,3 +161,42 @@ class Provides(ProvidesInput):
             str: A string representation of the Provides class.
         """
         return f"Provides({self.key}    , {self.operator}, {self.value})"
+
+
+@dataclass(frozen=True)
+class Tolerance:
+    """How far a number may be from what was last reported without being reported::
+
+        @app.state
+        class Stage:
+            position: Annotated[float, Tolerance(0.05)]
+
+    Only reporting is held back: the agent's own state is always exact. It is measured
+    from the value last *reported*, so a slow drift is reported once it adds up. What a
+    task leaves behind is reported exactly when the task ends; a change made outside a
+    task may stay unreported for as long as it is within the tolerance.
+
+    It says nothing about the state's schema, and does nothing on a field that holds no
+    number.
+    """
+
+    value: float
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.value) and self.value > 0):
+            raise ValueError(
+                f"A tolerance is a positive number, not {self.value!r}. Leave it out to "
+                f"report every change."
+            )
+
+    def covers(self, reported: object, value: object) -> bool:
+        """Whether ``value`` is near enough to ``reported`` to go unsaid."""
+        return (
+            _is_number(reported)
+            and _is_number(value)
+            and abs(value - reported) <= self.value  # pyright: ignore[reportOperatorIssue, reportUnknownArgumentType] -- both are numbers
+        )
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
