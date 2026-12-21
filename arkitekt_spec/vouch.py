@@ -10,9 +10,11 @@ the canonical bytes (RFC 8785, JCS) are what every party must agree on, and
 ``tests/fixtures/vouch_vectors.json`` pins them for the other runtimes.
 """
 
+import base64
 import hashlib
 import json
 import math
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any, cast
 
@@ -151,3 +153,177 @@ class Node(_Statement):
     def digest(self) -> str:
         """This node's digest."""
         return digest(self.statement())
+
+
+# --- the signed manifest ------------------------------------------------------------------
+
+#: The DSSE payload type of a lineage manifest.
+PAYLOAD_TYPE = "application/vnd.arkitekt.lineage+json"
+
+Sign = Callable[[bytes], bytes]
+#: ``(message, signature)``: whether the signature is this key's.
+Verify = Callable[[bytes, bytes], bool]
+
+
+class VouchError(ValueError):
+    """A manifest or envelope that does not hold: the message says what is wrong."""
+
+
+class Issuer(_Statement):
+    """Who signs: a service instance of a hub, for one organization."""
+
+    hub: str
+    service: str
+    organization: str | None = None
+
+
+class Entry(_Statement):
+    """One node of a manifest. Without ``node`` it is a stub: named by digest, not disclosed.
+
+    ``labels`` are what may change without changing the node (its name): signed with the
+    manifest, never part of the digest.
+    """
+
+    digest: str
+    node: Node | None = None
+    labels: dict[str, Any] = Field(default_factory=dict)
+
+
+class Manifest(_Statement):
+    """What an instance vouches for in one export.
+
+    ``previous`` is the digest of the issuer's export before this one, so its exports
+    form a chain.
+    """
+
+    version: int = 1
+    issuer: Issuer
+    created_at: str
+    roots: tuple[str, ...]
+    entries: tuple[Entry, ...]
+    previous: str | None = None
+
+    def check(self) -> None:
+        """Every digest is its node's, and every root and parent is an entry."""
+        held: set[str] = set()
+        for entry in self.entries:
+            if entry.digest in held:
+                raise VouchError(f"{entry.digest} is listed twice")
+            held.add(entry.digest)
+            if entry.node is not None and entry.node.digest() != entry.digest:
+                raise VouchError(f"{entry.digest} is not the digest of its node")
+        for entry in self.entries:
+            for parent in entry.node.parents if entry.node else ():
+                if parent.digest not in held:
+                    raise VouchError(
+                        f"{entry.digest} names a parent the manifest lacks"
+                    )
+        for root in self.roots:
+            if root not in held:
+                raise VouchError(f"The root {root} is not in the manifest")
+
+    def digest(self) -> str:
+        """This manifest's digest: what the next export names as ``previous``."""
+        return digest(self.model_dump(mode="json", exclude_none=True))
+
+
+class Signature(_Statement):
+    keyid: str
+    sig: str
+
+
+class Envelope(_Statement):
+    """A DSSE envelope: the payload as it was signed, and who signed it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    payload: str
+    payload_type: str = Field(default=PAYLOAD_TYPE, alias="payloadType")
+    signatures: tuple[Signature, ...]
+
+    def body(self) -> bytes:
+        return base64.b64decode(self.payload)
+
+
+def pae(payload_type: str, payload: bytes) -> bytes:
+    """DSSE's pre-authentication encoding: the bytes a signature is over."""
+    kind = payload_type.encode("utf-8")
+    return b"DSSEv1 %d %b %d %b" % (len(kind), kind, len(payload), payload)
+
+
+def seal(manifest: Manifest, *, keyid: str, sign: Sign) -> Envelope:
+    """``manifest`` signed once, over its canonical bytes."""
+    manifest.check()
+    payload = canonical(manifest.model_dump(mode="json", exclude_none=True))
+    signature = sign(pae(PAYLOAD_TYPE, payload))
+    return Envelope(
+        payload=base64.b64encode(payload).decode("ascii"),
+        signatures=(
+            Signature(keyid=keyid, sig=base64.b64encode(signature).decode("ascii")),
+        ),
+    )
+
+
+def unseal(envelope: Envelope, keys: Mapping[str, Verify]) -> tuple[Manifest, str]:
+    """The manifest of ``envelope`` and the key that signed it, or a :class:`VouchError`.
+
+    ``keys`` are the keys the caller trusts, by key id. Whether the key may speak for the
+    manifest's issuer is the caller's to decide.
+    """
+    if envelope.payload_type != PAYLOAD_TYPE:
+        raise VouchError(f"{envelope.payload_type} is no lineage manifest")
+    payload = envelope.body()
+    message = pae(envelope.payload_type, payload)
+    signer = next(
+        (
+            signature.keyid
+            for signature in envelope.signatures
+            if signature.keyid in keys
+            and keys[signature.keyid](message, base64.b64decode(signature.sig))
+        ),
+        None,
+    )
+    if signer is None:
+        raise VouchError("No trusted key signed this")
+    manifest = Manifest.model_validate_json(payload)
+    if canonical(manifest.model_dump(mode="json", exclude_none=True)) != payload:
+        raise VouchError("The payload is not in canonical form")
+    manifest.check()
+    return manifest, signer
+
+
+def _unpadded(data: str) -> bytes:
+    return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+
+
+def thumbprint(jwk: Mapping[str, Any]) -> str:
+    """An Ed25519 JWK's RFC 7638 thumbprint: the key id a trust bundle lists it under."""
+    members = {"crv": jwk["crv"], "kty": jwk["kty"], "x": jwk["x"]}
+    hashed = hashlib.sha256(canonical(members)).digest()
+    return base64.urlsafe_b64encode(hashed).rstrip(b"=").decode("ascii")
+
+
+def ed25519_verifiers(jwks: Mapping[str, Any]) -> dict[str, Verify]:
+    """A verifier per Ed25519 key of a JWKS, by thumbprint. Needs ``cryptography``."""
+    from cryptography.exceptions import InvalidSignature  # noqa: PLC0415 -- optional
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (  # noqa: PLC0415
+        Ed25519PublicKey,
+    )
+
+    def verifier(key: Ed25519PublicKey) -> Verify:
+        def verify(message: bytes, signature: bytes) -> bool:
+            try:
+                key.verify(signature, message)
+            except InvalidSignature:
+                return False
+            return True
+
+        return verify
+
+    return {
+        thumbprint(jwk): verifier(
+            Ed25519PublicKey.from_public_bytes(_unpadded(jwk["x"]))
+        )
+        for jwk in jwks.get("keys", [])
+        if jwk.get("kty") == "OKP" and jwk.get("crv") == "Ed25519"
+    }

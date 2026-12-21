@@ -23,8 +23,13 @@ dependencies = [
     "certifi>=2024.2.2",
 ]
 
+[project.optional-dependencies]
+# Checking a signed lineage manifest (arkitekt_spec.vouch.ed25519_verifiers).
+vouch = ["cryptography>=42"]
+
 [dependency-groups]
 dev = [
+    "cryptography>=42",
     "pytest>=8.3.5",
     "python-semantic-release>=9.21.0",
     "ruff==0.17.6",

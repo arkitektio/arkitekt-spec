@@ -1,29 +1,106 @@
 {
   "canonical": [
     {
-      "value": {"numbers": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001], "string": "\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"/", "literals": [null, true, false]},
-      "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"\u20ac$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}"
+      "value": {
+        "numbers": [
+          333333333.3333333,
+          1e+30,
+          4.5,
+          0.002,
+          1e-27
+        ],
+        "string": "€$\u000f\nA'B\"\\\\\"/",
+        "literals": [
+          null,
+          true,
+          false
+        ]
+      },
+      "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}"
     },
-    {"value": [1e21, 1e-7, 1.2345678901234568e20, 0.000001, -0.0, 5e-324, 100.0], "canonical": "[1e+21,1e-7,123456789012345680000,0.000001,0,5e-324,100]"},
-    {"value": {"\ud83d\ude00": 1, "\uffff": 2, "a": 3}, "canonical": "{\"a\":3,\"\ud83d\ude00\":1,\"\uffff\":2}"}
+    {
+      "value": [
+        1e+21,
+        1e-07,
+        1.2345678901234568e+20,
+        1e-06,
+        -0.0,
+        5e-324,
+        100.0
+      ],
+      "canonical": "[1e+21,1e-7,123456789012345680000,0.000001,0,5e-324,100]"
+    },
+    {
+      "value": {
+        "😀": 1,
+        "￿": 2,
+        "a": 3
+      },
+      "canonical": "{\"a\":3,\"😀\":1,\"￿\":2}"
+    }
   ],
   "nodes": [
     {
-      "node": {"kind": "@example/root"},
+      "node": {
+        "kind": "@example/root"
+      },
       "digest": "sha256:06a53108a8522418cefd0a6eb3c75bbc7c6d8abd32e94a17910c1fff113c4bf8"
     },
     {
       "node": {
         "kind": "@example/image",
-        "fields": {"shape": [1, 2, 512, 512], "dtype": "uint16", "scale": 0.325},
-        "payloads": {"data": "sha256-manifest:abababababababababababababababababababababababababababababababab"},
+        "fields": {
+          "shape": [
+            1,
+            2,
+            512,
+            512
+          ],
+          "dtype": "uint16",
+          "scale": 0.325
+        },
+        "payloads": {
+          "data": "sha256-manifest:abababababababababababababababababababababababababababababababab"
+        },
         "parents": [
-          {"digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222", "edge": {"role": "mask"}},
-          {"digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+          {
+            "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "edge": {
+              "role": "mask"
+            }
+          },
+          {
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
         ],
-        "task": {"app": "example", "release": "1.0.0", "action_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd", "args_hash": null}
+        "task": {
+          "app": "example",
+          "release": "1.0.0",
+          "action_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "args_hash": null
+        }
       },
       "digest": "sha256:9c6c29cf4593401d93fd555016d8deb0b6c511bac214055c6b5522d569efd13a"
     }
-  ]
+  ],
+  "envelope": {
+    "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+    },
+    "keyid": "1IG2tMH7J2wbJZnOf8LJzQitKf7LMvoAElsuDMVM54Y",
+    "manifest_digest": "sha256:a1d51e54d1c07a85849478bb36efab469c1f49eb2509bacfac4133bee13c73a2",
+    "envelope": {
+      "payload": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0yMVQxMjowMDowMFoiLCJlbnRyaWVzIjpbeyJkaWdlc3QiOiJzaGEyNTY6MDZhNTMxMDhhODUyMjQxOGNlZmQwYTZlYjNjNzViYmM3YzZkOGFiZDMyZTk0YTE3OTEwYzFmZmYxMTNjNGJmOCIsImxhYmVscyI6e319LHsiZGlnZXN0Ijoic2hhMjU2OjRhOTU0Yjc1MDYxODZlMzc1NDFlMWRmODcxNjMwNDY2ZWViNDk4NzJhNDVkMjc3Mzc4YjczNjc1ZmEwY2ZjOWEiLCJsYWJlbHMiOnsibmFtZSI6Ik1hc2sifSwibm9kZSI6eyJmaWVsZHMiOnsia2V5IjoibWFzayJ9LCJraW5kIjoiQGV4YW1wbGUvbWFzayIsInBhcmVudHMiOlt7ImRpZ2VzdCI6InNoYTI1NjowNmE1MzEwOGE4NTIyNDE4Y2VmZDBhNmViM2M3NWJiYzdjNmQ4YWJkMzJlOTRhMTc5MTBjMWZmZjExM2M0YmY4IiwiZWRnZSI6eyJvcmlnaW4iOiJDT01QVVRFRCJ9fV0sInBheWxvYWRzIjp7fSwidmVyc2lvbiI6MX19XSwiaXNzdWVyIjp7Imh1YiI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsIm9yZ2FuaXphdGlvbiI6ImxhYiIsInNlcnZpY2UiOiJleGFtcGxlIn0sInJvb3RzIjpbInNoYTI1Njo0YTk1NGI3NTA2MTg2ZTM3NTQxZTFkZjg3MTYzMDQ2NmVlYjQ5ODcyYTQ1ZDI3NzM3OGI3MzY3NWZhMGNmYzlhIl0sInZlcnNpb24iOjF9",
+      "payloadType": "application/vnd.arkitekt.lineage+json",
+      "signatures": [
+        {
+          "keyid": "1IG2tMH7J2wbJZnOf8LJzQitKf7LMvoAElsuDMVM54Y",
+          "sig": "0NcNpHXEurSj7s/OtnQSE5ZLbHgSZtXnzTyvbWAmZ+qnFV8cECGXeZ/vLK1wGpfzAC1qOLilXo5YL8io0taJCg=="
+        }
+      ]
+    }
+  }
 }
