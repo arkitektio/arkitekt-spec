@@ -10,7 +10,9 @@ from arkitekt_spec import vouch
 from arkitekt_spec.vouch import Node, canonical
 
 VECTORS = json.loads(
-    (Path(__file__).parent / "fixtures" / "vouch_vectors.json").read_text()
+    (Path(__file__).parent / "fixtures" / "vouch_vectors.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 
