@@ -64,8 +64,12 @@ def _write(value: Any, out: list[str]) -> None:  # noqa: ANN401 -- any JSON valu
     elif isinstance(value, int):
         if abs(value) <= MAX_SAFE_INTEGER:
             out.append(str(value))
-        elif abs(value) < 10**300 and Decimal(repr(float(value))) == value:
-            # A double a JSON store wrote out in full (Postgres keeps 1e17 as an integer).
+        elif abs(value) < 10**300 and value in (
+            int(float(value)),
+            int(Decimal(repr(float(value)))),
+        ):
+            # A double written out in full: exactly (a kanne quantity in nano units), or by
+            # its shortest digits (a float Postgres stored as a number).
             out.append(_number(float(value)))
         else:
             raise CanonicalError(f"{value} is no exact double: send it as a string")

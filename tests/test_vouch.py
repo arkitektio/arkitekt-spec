@@ -63,5 +63,6 @@ def test_a_manifest_whose_digest_is_not_its_nodes_is_refused() -> None:
 def test_a_large_whole_number_is_the_double_it_was_or_refused() -> None:
     assert vouch.canonical(123228000000000000) == vouch.canonical(1.23228e17)
     assert vouch.canonical(10**21) == b"1e+21"
+    assert vouch.canonical(128176000000000004194304) == vouch.canonical(1.28176e23)
     with pytest.raises(vouch.CanonicalError):
         vouch.canonical(2**53 + 1)
