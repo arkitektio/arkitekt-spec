@@ -1,0 +1,29 @@
+{
+  "canonical": [
+    {
+      "value": {"numbers": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001], "string": "\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"/", "literals": [null, true, false]},
+      "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"\u20ac$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}"
+    },
+    {"value": [1e21, 1e-7, 1.2345678901234568e20, 0.000001, -0.0, 5e-324, 100.0], "canonical": "[1e+21,1e-7,123456789012345680000,0.000001,0,5e-324,100]"},
+    {"value": {"\ud83d\ude00": 1, "\uffff": 2, "a": 3}, "canonical": "{\"a\":3,\"\ud83d\ude00\":1,\"\uffff\":2}"}
+  ],
+  "nodes": [
+    {
+      "node": {"kind": "@example/root"},
+      "digest": "sha256:06a53108a8522418cefd0a6eb3c75bbc7c6d8abd32e94a17910c1fff113c4bf8"
+    },
+    {
+      "node": {
+        "kind": "@example/image",
+        "fields": {"shape": [1, 2, 512, 512], "dtype": "uint16", "scale": 0.325},
+        "payloads": {"data": "sha256-manifest:abababababababababababababababababababababababababababababababab"},
+        "parents": [
+          {"digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222", "edge": {"role": "mask"}},
+          {"digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+        ],
+        "task": {"app": "example", "release": "1.0.0", "action_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd", "args_hash": null}
+      },
+      "digest": "sha256:9c6c29cf4593401d93fd555016d8deb0b6c511bac214055c6b5522d569efd13a"
+    }
+  ]
+}
