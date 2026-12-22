@@ -15,8 +15,12 @@ from arkitekt_spec.actions import (
     PortKind,
     definition_hash,
 )
-from arkitekt_spec.declare.blok.parser import parse_estimated_runtime, parse_fits
-from arkitekt_spec.declare.descriptors import fits_holds
+from arkitekt_spec.declare.blok.parser import (
+    parse_estimated_runtime,
+    parse_fits,
+    parse_memory_limit,
+)
+from arkitekt_spec.declare.descriptors import agent_number, fits_holds
 
 CORPUS = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "fits_corpus.json").read_text()
@@ -114,6 +118,22 @@ def test_a_fits_goes_on_a_single_structure_argument() -> None:
             definition=_definition(),
             fits=(FitsInput(port="scales", call=call),),
         )
+
+
+@pytest.mark.parametrize(
+    ("limit", "mib"),
+    [(512, 512), ("agent.memory_mib * 0.5", 4000), ("agent.memory_mib", 8000)],
+)
+def test_a_memory_limit_is_a_number_of_the_agents_hardware(
+    limit: float | str, mib: float
+) -> None:
+    assert agent_number(parse_memory_limit(limit), {"memory_mib": 8000}) == mib
+
+
+@pytest.mark.parametrize("limit", [0, -1, "@mikro/size * 2", "agent.memory_mib < 4"])
+def test_a_memory_limit_reads_nothing_else(limit: float | str) -> None:
+    with pytest.raises(ValueError):
+        parse_memory_limit(limit)
 
 
 def test_neither_changes_the_action_hash() -> None:

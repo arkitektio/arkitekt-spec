@@ -144,6 +144,13 @@ def fits_holds(
     return False
 
 
+def agent_number(
+    argument: ActionArgumentInput, hardware: Mapping[str, Any]
+) -> Number | None:
+    """What a formula over the agent's hardware gives; None where it reads something unknown."""
+    return _fits_number(argument, {}, hardware)
+
+
 def fits_can_be_tested(
     call: UtilCallInput, descriptors: Mapping[str, Any], hardware: Mapping[str, Any]
 ) -> bool:

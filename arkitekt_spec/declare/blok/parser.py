@@ -13,7 +13,7 @@ from arkitekt_spec.actions import (
 from arkitekt_spec.blok.bsx import parse_bsx
 from arkitekt_spec.blok.vocabulary import load_vocabulary
 from arkitekt_spec.declare.traits.calls import resolve_base_arguments
-from arkitekt_spec.rules import check_fits
+from arkitekt_spec.rules import ESTIMATE_AGENT_ROOT, check_fits, iter_call_arguments
 
 _DESCRIPTOR_KEY = re.compile(r"(?<![\w\"'])@[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")
 
@@ -581,6 +581,34 @@ def parse_fits(expression: str) -> UtilCallInput:
     call = _in_vocabulary(EstimatedRuntimeParser.parse_expression(source), owner)
     check_fits(call, owner)
     return call
+
+
+def parse_memory_limit(limit: "float | str") -> ActionArgumentInput:
+    """Parse how much (MiB) an app may hold in memory: a number, or a formula of the agent's
+    hardware in the language of ``Fits``.
+
+    Example:
+        ``parse_memory_limit("agent.memory_mib * 0.5")``
+
+    Raises:
+        ValueError: If it is not above 0, does not parse, or reads anything but the hardware.
+    """
+    owner = f"memory_limit {limit!r}"
+    if not isinstance(limit, str):
+        if isinstance(limit, bool) or limit <= 0:
+            raise ValueError(f"{owner}: give MiB above 0")
+        return ActionArgumentInput(key="limit", value_literal=limit)
+    # A comparison's operand is exactly what a formula of numbers may be.
+    call = _in_vocabulary(
+        EstimatedRuntimeParser.parse_expression(f"0 < ({limit})"), owner
+    )
+    check_fits(call, owner)
+    for argument in iter_call_arguments(call):
+        path = argument.value_path
+        if path is not None and not path.startswith(f"{ESTIMATE_AGENT_ROOT}/"):
+            raise ValueError(f"{owner} reads '{path}': it can only read the agent")
+    (operand,) = [a for a in call.arguments or () if a.key == "b"]
+    return operand
 
 
 def coerce_util_call(call: "str | UtilCallInput") -> UtilCallInput:

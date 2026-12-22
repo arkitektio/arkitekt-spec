@@ -313,6 +313,8 @@ class FullFilledMemoryStructure(BaseModel):
     identifier: str
     predicate: Predicator
     description: str | None
+    size: Callable[[Any], int] | None = None
+    """How many bytes one takes. Defaults to its ``nbytes``."""
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
 
 

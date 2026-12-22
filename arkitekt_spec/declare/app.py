@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SkipValidation
 
 from arkitekt_spec.actions import (
     ASSET_SOURCE_MAX_LENGTH,
+    ActionArgumentInput,
     AgentRangeInput,
     AgentReachInput,
     AgentSlotInput,
@@ -388,6 +389,9 @@ class AppRegistry(BaseModel):
     registered_reach: AgentReachInput | None = None
     """What its agent could reach in theory (:meth:`reach`)."""
     movable: bool = False
+    memory_limit: ActionArgumentInput | None = Field(default=None, exclude=True)
+    """How many MiB its shelve may hold, a number or a formula of the agent's hardware. The
+    agent's own business: the server is not told."""
     """Whether its agent moves within its frame and reports where its body is."""
     registered_range: AgentRangeInput | None = None
     """Where its agent's body may go within its frame (:meth:`range`)."""
@@ -1395,6 +1399,7 @@ class AppRegistry(BaseModel):
             registered_footprint=self.registered_footprint,
             registered_reach=self.registered_reach,
             movable=self.movable,
+            memory_limit=self.memory_limit,
             registered_range=self.registered_range,
             default_effects=self.default_effects,
             root=self.root,
@@ -1798,6 +1803,7 @@ class AppRegistry(BaseModel):
         cls: type[Any],
         identifier: str | None = None,
         description: str | None = None,
+        size: Callable[[Any], int] | None = None,
     ) -> None:
         """Register a class whose instances stay on this agent's shelve.
 
@@ -1818,10 +1824,14 @@ class AppRegistry(BaseModel):
                 namespace for a class the app defines (``@myapp/blob``), else in its
                 module (``numpy.ndarray`` -> ``@numpy/ndarray``).
             description: What it is, for the UI.
+            size: How many bytes one takes. Defaults to its ``nbytes``.
         """
         self._refuse_if_frozen(f"the memory structure {getattr(cls, '__name__', cls)}")
         self.structure_registry.register_as_memory_structure(
-            cls, identifier=identifier, description=description
+            cls,
+            identifier=identifier,
+            description=description,
+            size=size,
         )
 
     def register_action(

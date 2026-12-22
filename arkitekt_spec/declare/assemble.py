@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Literal, get_args, get_origin, get_type_hints
 
-from arkitekt_spec.actions import Effects
+from arkitekt_spec.actions import ActionArgumentInput, Effects
 from arkitekt_spec.declare.app import AppRegistry
 from arkitekt_spec.declare.blok.origin import DeclaredAt
 from arkitekt_spec.declare.bundle import ACTION_METHODS, HOOK_METHODS, Bundle, Entry
@@ -215,6 +215,7 @@ def assemble(
     app_context: type | None = None,
     default_effects: Effects | None = None,
     movable: bool = False,
+    memory_limit: ActionArgumentInput | None = None,
     provider: Provider[Any] | None = None,
 ) -> AppRegistry:
     """Build the registry ``bundle`` declares: walked, built and validated, in that order.
@@ -226,6 +227,7 @@ def assemble(
         app_context: The class of the app's context, if it has one.
         default_effects: What an action that makes no claim of its own does again.
         movable: Whether its agent moves within its frame and reports where its body is.
+        memory_limit: How many MiB its agent may hold in memory structures.
         provider: What builds the agent, taken in with the clients it uses.
 
     Returns:
@@ -287,6 +289,7 @@ def assemble(
     if default_effects is not None:
         registry.default_effects = default_effects
     registry.movable = movable
+    registry.memory_limit = memory_limit
     if app_context is not None:
         attempt("the app context", None, lambda: registry.app_context(app_context))
     if provider is not None:

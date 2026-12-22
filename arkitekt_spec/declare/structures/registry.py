@@ -636,6 +636,7 @@ class StructureRegistry(BaseModel):
         identifier: str | None = None,
         description: str | None = None,
         predicate: Predicator | None = None,
+        size: Callable[[Any], int] | None = None,
     ) -> FullFilledMemoryStructure:
         """Register a class whose instances stay on this agent's shelve.
 
@@ -653,6 +654,7 @@ class StructureRegistry(BaseModel):
                 bookkeeping, since a memory structure has nowhere to travel to.
             description: What it is, for the UI.
             predicate: How to recognise one. Defaults to an isinstance check.
+            size: How many bytes one takes. Defaults to its ``nbytes``.
 
         Returns:
             FullFilledMemoryStructure: What was registered.
@@ -662,6 +664,7 @@ class StructureRegistry(BaseModel):
             identifier=identifier or cls_to_identifier(cls, self.namespace_of(cls)),
             predicate=predicate or build_instance_predicate(cls),
             description=description,
+            size=size,
         )
         self.fullfill_registration(fullfilled_type)
         return fullfilled_type
