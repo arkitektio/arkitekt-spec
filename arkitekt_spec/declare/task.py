@@ -454,9 +454,8 @@ class Task(Protocol):
             count = counter.count_cells(frame)
             task.collect(frame)
 
-        A workflow holds what is made in it until it ends. One it collects is dropped by
-        the agent that keeps it, unless a state contains it or a task still has it as an
-        argument: then as soon as they are done with it.
+        What is made in a workflow lives until it ends. One it collects is dropped at once
+        by the agent that keeps it: collect it when no call needs it any more.
         """
         ...
 

@@ -293,11 +293,7 @@ DEPENDENCY_CALL_SCOPE = "rekuest_dependency_call"
 def _refuse_unpersistable(
     state: StateImplementationInput, persist: Literal["synchronous"] | float | None
 ) -> None:
-    """``persist`` is ``"synchronous"`` or a period, on a state that can outlive its process.
-
-    A memory structure cannot: its drawer dies with the process, and its reference would
-    expand to a dead id without any complaint.
-    """
+    """``persist`` is ``"synchronous"`` or a period."""
     if persist is None:
         return
     if persist != "synchronous" and (
@@ -308,18 +304,6 @@ def _refuse_unpersistable(
         raise ValueError(
             f"The state '{state.interface}' has persist={persist!r}: use \"synchronous\" "
             "or a period in seconds above 0."
-        )
-
-    def in_memory(port: ReturnPortInput) -> bool:
-        return port.kind == PortKind.MEMORY_STRUCTURE or any(
-            in_memory(child) for child in port.children or ()
-        )
-
-    held = [port.key for port in state.definition.ports if in_memory(port)]
-    if held:
-        raise ValueError(
-            f"The state '{state.interface}' cannot be persisted: {held} hold memory "
-            "structures, which die with the process."
         )
 
 

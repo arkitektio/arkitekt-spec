@@ -55,6 +55,7 @@ from arkitekt_spec.declare.geometry import Pose
 from arkitekt_spec.declare.locks import is_lock
 from arkitekt_spec.declare.protocol.types import AnyFunction
 from arkitekt_spec.declare.routes import slot_demand_of
+from arkitekt_spec.declare.state.decorator import refuse_memory_structures
 from arkitekt_spec.declare.structures.registry import StructureRegistry
 
 P = ParamSpec("P")
@@ -204,6 +205,7 @@ def inspect_declared_state(
         )
         ports.append(port)
 
+    refuse_memory_structures(stateclass.__name__, ports)
     return StateDefinitionInput(
         ports=tuple(ports),
         name=stateclass.__name__,

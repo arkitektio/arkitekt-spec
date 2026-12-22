@@ -1,6 +1,6 @@
 """Register a class as a state of an app."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import (
     TYPE_CHECKING,
@@ -13,6 +13,7 @@ from typing import (
 from fieldz import Field, fields
 
 from arkitekt_spec.actions import (
+    PortKind,
     ReturnPortInput,
     StateDefinitionInput,
     StateImplementationInput,
@@ -23,6 +24,28 @@ if TYPE_CHECKING:
     from arkitekt_spec.declare.app import AppRegistry
 
 T = TypeVar("T")
+
+
+def refuse_memory_structures(state: str, ports: Iterable[ReturnPortInput]) -> None:
+    """A memory structure lives as long as the workflow it was made in, a state for as long
+    as its agent: the state would be left with a reference to nothing.
+
+    Raises:
+        TypeError: If a port is a memory structure, or contains one.
+    """
+
+    def in_memory(port: ReturnPortInput) -> bool:
+        return port.kind == PortKind.MEMORY_STRUCTURE or any(
+            in_memory(child) for child in port.children or ()
+        )
+
+    held = [port.key for port in ports if in_memory(port)]
+    if held:
+        raise TypeError(
+            f"The state '{state}' cannot contain memory structures ({', '.join(held)}): they "
+            "live only as long as the workflow they were made in. Keep the object in the "
+            "app's context and return it from an action."
+        )
 
 
 def inspect_state(
@@ -56,6 +79,7 @@ def inspect_state(
         )
         ports.append(port)
 
+    refuse_memory_structures(name, ports)
     return StateImplementationInput(
         interface=name,
         definition=StateDefinitionInput(ports=tuple(ports), name=name),

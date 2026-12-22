@@ -1,8 +1,11 @@
-"""A startup hook takes a state's old value only if the state is persisted."""
+"""What a state may contain, and that a startup hook takes the old value only of a persisted one."""
+
+from typing import Protocol
 
 import pytest
 
 from arkitekt_spec.declare.app import AppRegistry
+from arkitekt_spec.declare.declare import inspect_declared_state
 
 
 def test_a_startup_hook_takes_a_persisted_states_old_value() -> None:
@@ -45,3 +48,27 @@ def test_a_state_that_is_not_durable_cannot_be_taken() -> None:
         @registry.startup
         def bare(old: Camera) -> Camera:
             return Camera()
+
+
+def test_a_state_cannot_contain_a_memory_structure() -> None:
+    """Its own, however deep, or one it depends on."""
+
+    class Frame:
+        pass
+
+    registry = AppRegistry()
+    registry.register_memory_structure(Frame)
+
+    with pytest.raises(
+        TypeError, match="cannot contain memory structures \\(frames\\)"
+    ):
+
+        @registry.state(name="viewer")
+        class Viewer:
+            frames: list[Frame]
+
+    class Remote(Protocol):
+        latest: Frame
+
+    with pytest.raises(TypeError, match="cannot contain memory structures"):
+        inspect_declared_state(Remote, registry.structure_registry)
