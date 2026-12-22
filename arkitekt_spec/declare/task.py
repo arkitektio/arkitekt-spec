@@ -447,6 +447,23 @@ class Task(Protocol):
         """
         ...
 
+    def collect(self, *values: object) -> None:
+        """Let go of memory structures this workflow's calls returned, before it ends::
+
+            frame = microscope.capture()
+            count = counter.count_cells(frame)
+            task.collect(frame)
+
+        A workflow holds what is made in it until it ends. One it collects is dropped by
+        the agent that keeps it, unless a state contains it or a task still has it as an
+        argument: then as soon as they are done with it.
+        """
+        ...
+
+    async def acollect(self, *values: object) -> None:
+        """:meth:`collect`, awaited."""
+        ...
+
     def hold(
         self,
         message: str,
@@ -812,6 +829,12 @@ class LocalTask:
     def updating(self, *states: object) -> Generator[None, None, None]:
         """A local task's changes go to no agent: there is no update to make of them."""
         yield
+
+    def collect(self, *values: object) -> None:
+        """A local task's calls return the values themselves: Python lets go of them."""
+
+    async def acollect(self, *values: object) -> None:
+        """A local task's calls return the values themselves: Python lets go of them."""
 
     def hold(
         self,
