@@ -114,6 +114,42 @@ class StatePreconditionFailed(ErrorCallError):
         self.task = task
 
 
+OBJECT_GONE = "OBJECT_GONE"
+"""The code a ``FAILED`` task carries when a memory structure it was given no longer exists:
+nothing of the action ran."""
+
+
+class ObjectGone(ErrorCallError):
+    """A memory structure handed to a call no longer exists, so nothing of the action ran.
+    Raised at the call.
+
+    The agent that kept it was restarted, or the workflow it was made in ended or collected
+    it. A resumed workflow meets this when that agent went down too: the calls that made
+    the object return its recorded reference. Calling again with it cannot help; make the
+    object again, if a second one will do.
+
+    Attributes:
+        task: The id of the refused task, when known.
+    """
+
+    def __init__(self, message: str, *, task: str | None = None) -> None:
+        super().__init__(message)
+        self.task = task
+
+
+def failed_call(
+    message: str | None, code: object, *, task: str | None = None
+) -> ErrorCallError:
+    """The error of a call whose task ended ``FAILED``, by the code it carries."""
+    if code == STATE_PRECONDITION:
+        return StatePreconditionFailed(
+            message or "The agent's state does not match.", task=task
+        )
+    if code == OBJECT_GONE:
+        return ObjectGone(message or "An object it was given is gone.", task=task)
+    return ErrorCallError(message)
+
+
 class AgentLost(RekuestError):
     """The agent running a call died while it ran. Not a failure: how it ended is unknown.
 
