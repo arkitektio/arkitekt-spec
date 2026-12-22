@@ -137,6 +137,27 @@ class ObjectGone(ErrorCallError):
         self.task = task
 
 
+MEMORY_FULL = "MEMORY_FULL"
+"""The code a ``FAILED`` task carries when what it returned did not fit in its app's
+``memory_limit``."""
+
+
+class MemoryFull(ErrorCallError):
+    """What an action returned did not fit in its app's ``memory_limit``. Raised at the call.
+
+    Unlike :class:`ObjectGone`, the action did run: its result was thrown away. Let go of
+    what the workflow no longer needs (``task.collect``) and call it again, if running it
+    twice will do.
+
+    Attributes:
+        task: The id of the failed task, when known.
+    """
+
+    def __init__(self, message: str, *, task: str | None = None) -> None:
+        super().__init__(message)
+        self.task = task
+
+
 def failed_call(
     message: str | None, code: object, *, task: str | None = None
 ) -> ErrorCallError:
@@ -147,6 +168,8 @@ def failed_call(
         )
     if code == OBJECT_GONE:
         return ObjectGone(message or "An object it was given is gone.", task=task)
+    if code == MEMORY_FULL:
+        return MemoryFull(message or "The app's memory is full.", task=task)
     return ErrorCallError(message)
 
 
