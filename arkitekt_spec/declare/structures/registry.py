@@ -30,7 +30,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from arkitekt_spec.actions import (
     ArgPortInput,
     AssignWidgetInput,
-    EffectInput,
     PortKind,
     ProvidesInput,
     RequiresInput,
@@ -1339,7 +1338,6 @@ class StructureRegistry(BaseModel):
         direction: Literal["arg", "return"],
         nullable: bool = False,
         description: str | None = None,
-        effects: list[EffectInput] | None = None,
         label: str | None = None,
         validators: list[ValidatorInput] | None = None,
         default: object = None,
@@ -1370,7 +1368,7 @@ class StructureRegistry(BaseModel):
             key=key,
             label=label,
             nullable=nullable,
-            effects=tuple(effects or []),
+            effects=(),
             description=description or fullfilled_type.description,
         )
         # Return ports carry neither a default nor validators on the server.

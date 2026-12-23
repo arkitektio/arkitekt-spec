@@ -14,8 +14,6 @@ from arkitekt_spec.actions import (
     ComponentPropInput,
     CustomAssignWidgetInput,
     CustomReturnWidgetInput,
-    EffectInput,
-    EffectKind,
     ProxyAssignWidgetInput,
     ReturnWidgetInput,
     SearchAssignWidgetInput,
@@ -495,41 +493,5 @@ def withValidator(
         source=normalize_expression(call) if isinstance(call, str) else None,
         error_message=error_message,
         label=label,
-        dependencies=infer_dependencies(util_call, dependencies),
-    )
-
-
-def withEffect(
-    kind: EffectKind,
-    call: str | UtilCallInput,
-    message: str | None = None,
-    dependencies: list[str] | None = None,
-) -> EffectInput:
-    """Build an effect for a port from a pure blok call.
-
-    The call is evaluated by the UI against its function catalog and must return a
-    boolean deciding whether the effect applies. ``value`` refers to the port's own
-    value; other names refer to sibling ports and are subscribed to automatically.
-
-    Args:
-        kind: The kind of effect (hide, message, ...).
-        call: A call expression such as ``"gt(other, 0)"``, or a ready
-            :class:`UtilCallInput`.
-        message: The message to show if it is a message effect.
-        dependencies: Extra port keys to subscribe to, on top of the ones
-            inferred from the call.
-
-    Returns:
-        EffectInput: The effect, with ``dependencies`` filled in.
-
-    Examples:
-        ``Annotated[str, withEffect(EffectKind.HIDE, "gt(other_key, 0)")]``
-    """
-    util_call = coerce_util_call(call)
-    return EffectInput(
-        kind=kind,
-        call=util_call,
-        source=normalize_expression(call) if isinstance(call, str) else None,
-        message=message,
         dependencies=infer_dependencies(util_call, dependencies),
     )

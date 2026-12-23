@@ -315,7 +315,7 @@ def argument_type(
 
 
 BORROW_EXCLUDED = frozenset({"key", "default", "validators", "effects"})
-"""What ``like`` leaves of the argument's port: validators and effects name the action's other arguments."""
+"""What ``like`` leaves of the argument's port: validators name the action's other arguments."""
 
 
 def borrowed_type(

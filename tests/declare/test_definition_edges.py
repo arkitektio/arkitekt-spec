@@ -106,11 +106,10 @@ def test_an_async_iterator_annotation_is_what_it_yields() -> None:
 
 def test_annotation_parsing_leaves_callers_lists_alone() -> None:
     validators: list = []
-    effects: list = []
-    extract_annotations([], PortAnnotations(validators=validators, effects=effects))
-    base = PortAnnotations(validators=validators, effects=effects)
+    extract_annotations([], PortAnnotations(validators=validators))
+    base = PortAnnotations(validators=validators)
     result = extract_annotations([], base)
-    assert result.validators is not validators and result.effects is not effects
+    assert result.validators is not validators
 
 
 def takes_flag(x: bool) -> bool:

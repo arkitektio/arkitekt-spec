@@ -1,6 +1,6 @@
 """Tests for pure port calls: the expression parser, dependency inference and purity checks.
 
-Port validators and effects carry a blok ``UtilCallInput`` that the UI evaluates
+Port validators carry a blok ``UtilCallInput`` that the UI evaluates
 against its catalog. These tests pin the wire shape the server expects (see the
 server's ``tests/models/test_port_calls.py``) and the client-side mirror of its
 purity rule.
@@ -14,8 +14,6 @@ from annotated_types import Gt, Le, Len
 from arkitekt_spec.actions import (
     ActionArgumentInput,
     AgentProbeInput,
-    EffectInput,
-    EffectKind,
     UtilCallInput,
     ValidatorInput,
 )
@@ -23,7 +21,7 @@ from arkitekt_spec.declare.blok.parser import coerce_util_call, parse_util_call
 from arkitekt_spec.declare.definition.define import prepare_definition
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.structures.registry import StructureRegistry
-from arkitekt_spec.declare.widgets import withEffect, withValidator
+from arkitekt_spec.declare.widgets import withValidator
 from arkitekt_spec.rules import check_pure_call, infer_dependencies
 
 from .funcs import annotated_basic_function, annotated_nested_structure_function
@@ -405,7 +403,6 @@ def test_sugar_calls_satisfy_the_shape_and_purity_rules() -> None:
 def test_with_helpers_set_source_only_for_expressions() -> None:
     """``source`` is the stripped expression; a ready call has none."""
     assert withValidator("  @value > 3 ", error_message="x").source == "value > 3"
-    assert withEffect(EffectKind.HIDE, "other > 0").source == "other > 0"
     assert withValidator(parse_util_call("value > 3")).source is None
 
 
@@ -462,17 +459,13 @@ def test_check_pure_call_accepts_declared_nested_paths() -> None:
         check_pure_call(nested, [], "Validator")
 
 
-@pytest.mark.parametrize("model", [ValidatorInput, EffectInput])
-def test_input_models_reject_impure_calls(
-    model: type[ValidatorInput] | type[EffectInput],
-) -> None:
-    """Both generated inputs carry the purity trait."""
-    extra = {"kind": EffectKind.HIDE} if model is EffectInput else {}
-
-    model(call=parse_util_call("gt(value, other)"), dependencies=["other"], **extra)
+def test_validator_input_rejects_impure_calls() -> None:
+    """The generated input carries the purity rule."""
+    model = ValidatorInput
+    model(call=parse_util_call("gt(value, other)"), dependencies=["other"])
 
     with pytest.raises(ValueError, match="'other' via value_path"):
-        model(call=parse_util_call("gt(value, other)"), **extra)
+        model(call=parse_util_call("gt(value, other)"))
 
     with pytest.raises(ValueError, match="must be pure"):
         model(
@@ -487,7 +480,6 @@ def test_input_models_reject_impure_calls(
                     ),
                 ),
             ),
-            **extra,
         )
 
 
@@ -591,17 +583,6 @@ def test_with_validator_infers_dependencies() -> None:
     assert validator.error_message == "too small"
 
 
-def test_with_effect_unions_explicit_dependencies() -> None:
-    """Explicit dependencies subscribe to extra ports."""
-    effect = withEffect(
-        EffectKind.MESSAGE, "gt(other, 0)", message="hi", dependencies=["extra"]
-    )
-
-    assert effect.dependencies == ("other", "extra")
-    assert effect.message == "hi"
-    assert effect.kind == EffectKind.MESSAGE
-
-
 def test_with_validator_rejects_agent_calls() -> None:
     """Helper errors surface at annotation time."""
     with pytest.raises(ValueError, match="must be pure"):
@@ -628,13 +609,13 @@ def test_wire_shape_matches_server(simple_registry: StructureRegistry) -> None:
 
 @pytest.mark.define
 def test_definition_round_trip(simple_registry: StructureRegistry) -> None:
-    """Validators and effects referencing sibling ports survive ``prepare_definition``."""
+    """Validators referencing sibling ports survive ``prepare_definition``."""
 
     def func(
         a: Annotated[
             int, withValidator("gt(value, b)", error_message="a must exceed b")
         ],
-        b: Annotated[int, withEffect(EffectKind.HIDE, "gt(a, 10)")],
+        b: Annotated[int, withValidator("gt(a, 10)")],
     ) -> int:
         return a + b
 
@@ -645,9 +626,9 @@ def test_definition_round_trip(simple_registry: StructureRegistry) -> None:
     assert validators[0].dependencies == ("b",)
     assert _args(validators[0].call)[1].value_path == "b"
 
-    effects = definition.args[1].effects
-    assert effects is not None
-    assert effects[0].dependencies == ("a",)
+    second = definition.args[1].validators
+    assert second is not None
+    assert second[0].dependencies == ("a",)
 
 
 @pytest.mark.define
@@ -696,15 +677,14 @@ def test_definition_resolves_nested_dependency_paths(
 
 
 @pytest.mark.define
-def test_definition_checks_return_ports_children_and_port_groups(
+def test_definition_checks_a_ports_children(
     simple_registry: StructureRegistry,
 ) -> None:
-    """Dependencies are checked wherever an effect can sit, not only on top-level args."""
-    from arkitekt_spec.actions import PortGroupInput
+    """Dependencies are checked on nested ports too, not only on top-level args."""
 
     @simple_registry.model
     class Inner:
-        n: Annotated[int, withEffect(EffectKind.HIDE, "gt(missing, 0)")]
+        n: Annotated[int, withValidator("gt(missing, 0)")]
 
     def nested(a: Inner) -> int:
         return 1
@@ -714,38 +694,13 @@ def test_definition_checks_return_ports_children_and_port_groups(
     ):
         prepare_definition(nested, structure_registry=simple_registry)
 
-    def grouped(a: int) -> int:
-        return a
-
-    with pytest.raises(
-        ValueError, match="port group grp has invalid dependency: missing"
-    ):
-        prepare_definition(
-            grouped,
-            structure_registry=simple_registry,
-            port_groups=[
-                PortGroupInput(
-                    key="grp",
-                    ports=["a"],
-                    effects=[withEffect(EffectKind.HIDE, "gt(missing, 0)")],
-                )
-            ],
-        )
-
-    def returning(a: int) -> Annotated[int, withEffect(EffectKind.HIDE, "gt(a, 0)")]:
-        return a
-
-    definition = prepare_definition(returning, structure_registry=simple_registry)
-    effects = definition.returns[0].effects
-    assert effects is not None and effects[0].dependencies == ("a",)
-
 
 @pytest.mark.define
 def test_port_named_value_is_rejected(simple_registry: StructureRegistry) -> None:
     """No port may be keyed ``value``: inside a call that name is the port's own value.
 
-    A port keyed ``value`` would therefore be unaddressable from any validator or
-    effect. The server refuses such an implementation at registration; defining
+    A port keyed ``value`` would therefore be unaddressable from any
+    validator. The server refuses such an implementation at registration; defining
     refuses it here so it fails locally instead.
     """
 
@@ -790,9 +745,9 @@ def test_definition_carries_catalogs(simple_registry: StructureRegistry) -> None
 def test_definition_rejects_unknown_dependency(
     simple_registry: StructureRegistry,
 ) -> None:
-    """An effect referencing a port that does not exist is rejected."""
+    """A validator referencing a port that does not exist is rejected."""
 
-    def func(a: Annotated[int, withEffect(EffectKind.HIDE, "gt(missing, 10)")]) -> int:
+    def func(a: Annotated[int, withValidator("gt(missing, 10)")]) -> int:
         return a
 
     with pytest.raises(ValueError, match="invalid dependency: missing"):

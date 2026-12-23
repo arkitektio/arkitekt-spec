@@ -16,7 +16,6 @@ from typing import Any
 from arkitekt_spec.actions import (
     ActionArgumentInput,
     AssignWidgetInput,
-    EffectInput,
     ProvidesInput,
     RequiresInput,
     ReturnWidgetInput,
@@ -47,7 +46,6 @@ class PortAnnotations:
     assign_widget: AssignWidgetInput | None = None
     return_widget: ReturnWidgetInput | None = None
     validators: list[ValidatorInput] = field(default_factory=list)
-    effects: list[EffectInput] = field(default_factory=list)
     requires: list[RequiresInput] | None = None
     provides: list[ProvidesInput] | None = None
     proposed_units: list[str] | None = None
@@ -83,9 +81,6 @@ def extract_basic_annotations(
 
             case ValidatorInput():
                 acc.validators.append(annotation)
-
-            case EffectInput():
-                acc.effects.append(annotation)
 
             case RequiresInput():
                 if acc.requires is None:
@@ -213,7 +208,6 @@ def extract_annotations(
         replace(
             base,
             validators=list(base.validators or []),
-            effects=list(base.effects or []),
         )
         if base is not None
         else PortAnnotations()

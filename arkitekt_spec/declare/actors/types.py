@@ -17,7 +17,6 @@ from arkitekt_spec.actions import (
     Execution,
     FitsInput,
     PlaceRequirementInput,
-    PortGroupInput,
     TestTargetInput,
     ValidatorInput,
 )
@@ -184,7 +183,7 @@ class RegisterConfig:
 
     * **definition-shaping** — unpacked by the actifier into ``prepare_definition``:
       ``name``, ``description``, ``widgets``,
-      ``validators``, ``collections``, ``port_groups``,
+      ``validators``, ``collections``,
       ``is_test_for``, ``stateful``, ``version``, ``key``.
     * **implementation/actor-shaping** — used by the actifier's actor build and by
       ``register_func`` when constructing the ``ImplementationInput``:
@@ -201,7 +200,6 @@ class RegisterConfig:
     widgets: AssignWidgetMap | None = None
     validators: dict[str, list[ValidatorInput]] | None = None
     collections: list[str] | None = None
-    port_groups: list[PortGroupInput] | None = None
     is_test_for: list[TestTargetInput] | None = None
     stateful: bool = False
     version: str | None = None

@@ -9,14 +9,13 @@ from arkitekt_spec.actions import (
     ActionArgumentInput,
     AgentProbeInput,
     ChoiceInput,
-    EffectKind,
     UtilCallInput,
     ValidatorInput,
 )
 from arkitekt_spec.declare.blok.parser import parse_util_call
 from arkitekt_spec.declare.definition.define import prepare_definition
 from arkitekt_spec.declare.structures.registry import StructureRegistry
-from arkitekt_spec.declare.widgets import ChoiceWidget, withEffect, withValidator
+from arkitekt_spec.declare.widgets import ChoiceWidget, withValidator
 
 
 class Service(str, Enum):
@@ -140,25 +139,3 @@ def test_validator_should_alert_if_not_in_keys(
 
     with pytest.raises(ValueError, match="invalid dependency: other_key"):
         prepare_definition(func, structure_registry=simple_registry)
-
-
-@pytest.mark.define
-def test_effect_integration(simple_registry: StructureRegistry) -> None:
-    """Test if the effect is correctly integrated in the definition."""
-    TheStr = Annotated[
-        str,
-        withEffect(EffectKind.HIDE, "gt(other_key, 0)"),
-    ]
-
-    def func(name: TheStr, other_key: bool) -> str:  # type: ignore
-        return name
-
-    definition = prepare_definition(func, structure_registry=simple_registry)
-
-    effects = definition.args[0].effects
-    assert effects is not None
-    assert effects[0].kind == EffectKind.HIDE
-    assert effects[0].dependencies == ("other_key",)
-    assert effects[0].call.operation == "gt"
-    assert effects[0].call.arguments is not None
-    assert effects[0].call.arguments[0].value_path == "other_key"

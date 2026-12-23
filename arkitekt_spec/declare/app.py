@@ -46,7 +46,6 @@ from arkitekt_spec.actions import (
     LockDefinitionInput,
     LockImplementationInput,
     PlaceRequirementInput,
-    PortGroupInput,
     PortKind,
     ReturnPortInput,
     RouteStateRequirementInput,
@@ -1847,7 +1846,6 @@ class AppRegistry(BaseModel):
         stateful: bool = False,
         widgets: dict[str, AssignWidgetInput] | None = None,
         collections: list[str] | None = None,
-        port_groups: list[PortGroupInput] | None = None,
         is_test_for: list[TestTargetInput] | None = None,
         validators: dict[str, list[ValidatorInput]] | None = None,
         optimistics: list[OptimisticCoercible] | None = None,
@@ -1894,7 +1892,6 @@ class AppRegistry(BaseModel):
                 uses states).
             widgets: Widgets per argument.
             collections: Collections the action is grouped into.
-            port_groups: Port group assignments.
             is_test_for: Actions this one tests.
             validators: Input validation rules per argument.
             optimistics: Optimistic outputs.
@@ -1952,7 +1949,6 @@ class AppRegistry(BaseModel):
             stateful=stateful,
             widgets=widgets,
             collections=collections,
-            port_groups=port_groups,
             is_test_for=is_test_for,
             validators=validators,
             optimistics=optimistics,

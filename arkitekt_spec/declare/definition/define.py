@@ -29,8 +29,6 @@ from arkitekt_spec.actions import (
     ArgPortInput,
     AssignWidgetInput,
     DefinitionInput,
-    EffectInput,
-    PortGroupInput,
     PortKind,
     ProvidesInput,
     RequiresInput,
@@ -337,7 +335,6 @@ def _convert_object_to_port(
     description: str | None = None,
     nullable: bool = False,
     validators: list[ValidatorInput] | None = None,
-    effects: list[EffectInput] | None = None,
     requires: list[RequiresInput] | None = None,
     provides: list[ProvidesInput] | None = None,
     proposed_units: list[str] | None = None,
@@ -349,7 +346,6 @@ def _convert_object_to_port(
     descriptors they carry (``requires`` vs ``provides``).
     """
     validators = validators or []
-    effects = effects or []
     port_cls = _port_cls_for(direction)
     is_arg = direction == "arg"
     widget = assign_widget if is_arg else return_widget
@@ -380,7 +376,7 @@ def _convert_object_to_port(
             label=label,
             nullable=nullable,
             description=description,
-            effects=tuple(effects),
+            effects=(),
             **direction_kwargs,
         )
         fields.update(extra)
@@ -402,7 +398,6 @@ def _convert_object_to_port(
             assign_widget=assign_widget,
             return_widget=return_widget,
             label=label,
-            effects=effects,
             description=description,
             validators=validators,
             requires=requires,
@@ -449,7 +444,6 @@ def _convert_object_to_port(
                 assign_widget=assign_widget,
                 return_widget=return_widget,
                 validators=validators,
-                effects=effects,
                 requires=requires,
                 provides=provides,
                 proposed_units=proposed_units,
@@ -462,7 +456,6 @@ def _convert_object_to_port(
             return_widget=ann.return_widget,
             default=ann.default,
             label=ann.label,
-            effects=ann.effects,
             nullable=nullable,
             validators=ann.validators,
             description=ann.description,
@@ -495,7 +488,6 @@ def _convert_object_to_port(
     registry_kwargs: dict[str, Any] = dict(
         nullable=nullable,
         description=description,
-        effects=effects,
         label=label,
         default=default,
         validators=validators,
@@ -604,7 +596,7 @@ def _reject_reserved_port_keys(
 ) -> None:
     """Refuse an action port keyed ``value`` (recursively, children included).
 
-    Inside a port's calls -- validators and effects -- ``value`` names that
+    Inside a port's calls (its validators) ``value`` names that
     port's own value, so a port of that name would be unaddressable. The server
     rejects such an implementation at registration; catching it here turns a
     round-trip failure into a local one. Scoped to action ports because that is
@@ -615,7 +607,7 @@ def _reject_reserved_port_keys(
         if port.key == OWN_VALUE:
             raise DefinitionError(
                 f"Port {port.key!r} of function {function_name!r} uses a reserved "
-                "key: inside a port's calls (validators, effects) 'value' names "
+                "key: inside a port's calls (validators) 'value' names "
                 "that port's own value, so a port keyed 'value' would be "
                 "unaddressable. Rename the parameter."
             )
@@ -628,7 +620,6 @@ def prepare_definition(
     function: Callable[..., Any],
     structure_registry: StructureRegistry,
     widgets: AssignWidgetMap | None = None,
-    port_groups: list[PortGroupInput] | None = None,
     collections: list[str] | None = None,
     description: str | None = None,
     is_test_for: list[TestTargetInput] | None = None,
@@ -666,7 +657,6 @@ def prepare_definition(
     # survive the call.
     widgets = dict(widgets or {})
     validators = dict(validators or {})
-    port_groups = port_groups or []
     collections = collections or []
     # Generate Args and Kwargs from the Annotation
     args: list[ArgPortInput] = []
@@ -866,7 +856,6 @@ def prepare_definition(
         args=tuple(args),
         returns=tuple(returns),
         kind=ActionKind.GENERATOR if is_generator else ActionKind.FUNCTION,
-        portGroups=tuple(port_groups),
         isDev=is_dev,
         stateful=stateful,
         isTestFor=tuple(is_test_for or []),

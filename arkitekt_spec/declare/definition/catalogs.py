@@ -1,9 +1,8 @@
 """Validate a definition's port calls and widgets against a catalog.
 
 The blok side has a component walker (:mod:`arkitekt_spec.declare.blok.walk`); a definition does not,
-so this module is the one place that knows where a definition hides calls: validators and
-effects on args, returns and their nested children, port-group effects, optimistic pointer
-calls, and every widget, including fallback chains and the ports a SEARCH widget filters on.
+so this module is the one place that knows where a definition hides calls: validators
+on args, returns and their nested children, optimistic pointer calls, and every widget, including fallback chains and the ports a SEARCH widget filters on.
 
 It mirrors the server's ``facade.catalog_validation`` -- ``iter_definition_calls``,
 ``iter_definition_widgets``, ``iter_widget_calls`` and the CUSTOM-widget-as-one-node rule.
@@ -113,24 +112,18 @@ def iter_definition_calls(
     definition: DefinitionInput,
     optimistics: Sequence[OptimisticInput] | None = None,
 ) -> Iterator[tuple[str, UtilCallInput]]:
-    """Every validator and effect call of a definition, plus optimistic pointer calls."""
+    """Every validator call of a definition, plus optimistic pointer calls."""
 
     def walk(ports: Sequence[Any], prefix: str) -> Iterator[tuple[str, UtilCallInput]]:
         for port in ports:
             owner = f"{prefix} port {port.key}"
             for validator in getattr(port, "validators", None) or ():
                 yield f"validator of {owner}", validator.call
-            for effect in port.effects or ():
-                yield f"effect of {owner}", effect.call
             yield from walk(port.children or (), prefix)
 
     label = f"Definition {definition.key}"
     yield from walk(definition.args or (), label)
     yield from walk(definition.returns or (), label)
-
-    for group in definition.port_groups or ():
-        for effect in group.effects or ():
-            yield f"effect of {label} port group {group.key}", effect.call
 
     for optimistic in optimistics or ():
         if optimistic.path_call is not None:

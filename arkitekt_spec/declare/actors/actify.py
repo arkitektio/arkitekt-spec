@@ -88,7 +88,6 @@ def prepare_definition_from_config(
         function,
         structure_registry,
         widgets=config.widgets,
-        port_groups=config.port_groups,
         collections=config.collections,
         stateful=stateful,
         validators=config.validators,

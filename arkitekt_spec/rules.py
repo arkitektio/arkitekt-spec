@@ -194,7 +194,7 @@ def check_pure_call(
                 raise ValueError(
                     f"{owner} references '{root}' via value_path but it is not in dependencies "
                     "(declare it with dependencies=[...], or build the call with "
-                    "withValidator/withEffect, which infer it)"
+                    "withValidator, which infers it)"
                 )
 
 
@@ -586,24 +586,10 @@ class ImplementationRules(BaseModel):
         return self
 
 
-class EffectRules(BaseModel):
-    """A port effect: a pure call over the port and its declared dependencies."""
-
-    @model_validator(mode="after")
-    def _pure(self: _Model) -> _Model:
-        effect: Any = self
-        check_pure_call(
-            effect.call,
-            effect.dependencies,
-            f"Effect {_value(effect.kind)} ({effect.call.operation})",
-        )
-        return self
-
-
 class DefinitionRules(BaseModel):
-    """A definition: every widget, validator and effect dependency is a resolvable port path.
+    """A definition: every widget and validator dependency is a resolvable port path.
 
-    Args, returns, nested children and port groups are walked; a dependency is
+    Args, returns and nested children are walked; a dependency is
     resolved from the top-level args and returns. Inside a call the root ``value``
     names the port's own value, so a sibling port called ``value`` is shadowed there.
     """
@@ -633,22 +619,10 @@ class DefinitionRules(BaseModel):
                         validator.dependencies,
                         f"Validator {validator.label or validator.call.operation} in port {path}",
                     )
-                for effect in port.effects or ():
-                    check(
-                        effect.dependencies,
-                        f"Effect {_value(effect.kind)} ({effect.call.operation}) in port {path}",
-                    )
                 walk(port.children or (), f"{path}{PORT_PATH_SEPARATOR}")
 
         walk(definition.args or ())
         walk(definition.returns or ())
-        for group in definition.port_groups or ():
-            for effect in group.effects or ():
-                check(
-                    effect.dependencies,
-                    f"Effect {_value(effect.kind)} ({effect.call.operation}) "
-                    f"in port group {group.key}",
-                )
         return self
 
     @model_validator(mode="after")

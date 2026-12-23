@@ -1,4 +1,4 @@
-"""Definition validators, effects and widgets checked against a catalog."""
+"""Definition validators and widgets checked against a catalog."""
 
 import warnings
 from typing import Annotated
@@ -11,8 +11,6 @@ from arkitekt_spec.actions import (
     ComponentPropInput,
     CustomAssignWidgetInput,
     DefinitionInput,
-    EffectKind,
-    PortGroupInput,
     PortKind,
 )
 from arkitekt_spec.declare.app import AppRegistry
@@ -22,7 +20,7 @@ from arkitekt_spec.declare.definition.catalogs import (
     iter_definition_widgets,
     validate_definition_against_catalog,
 )
-from arkitekt_spec.declare.widgets import withEffect, withValidator
+from arkitekt_spec.declare.widgets import withValidator
 
 from .catalog_cases import ELECTRON, base_view, electron_view
 
@@ -30,7 +28,6 @@ from .catalog_cases import ELECTRON, base_view, electron_view
 def _definition(
     args: tuple = (),
     returns: tuple = (),
-    port_groups: tuple = (),
     catalogs: tuple = (),
 ) -> DefinitionInput:
     return DefinitionInput(
@@ -40,7 +37,6 @@ def _definition(
         kind=ActionKind.FUNCTION,
         args=args,
         returns=returns,
-        port_groups=port_groups,
         catalogs=catalogs,
     )
 
@@ -71,37 +67,15 @@ def test_a_known_operation_with_a_bad_argument_is_refused() -> None:
         validate_definition_against_catalog(definition, electron_view())
 
 
-def test_an_effect_call_is_checked() -> None:
-    definition = _definition(
-        args=(_arg(effects=(withEffect(EffectKind.HIDE, "nosuchop(value)"),)),)
-    )
-    findings = validate_definition_against_catalog(definition, electron_view())
-    assert [f.code for f in findings] == [UNKNOWN_OPERATION]
-    assert "effect of" in findings[0].message
-
-
 def test_nested_ports_are_walked() -> None:
     child = ArgPortInput(
         key="c",
         kind=PortKind.INT,
         nullable=False,
-        effects=(withEffect(EffectKind.HIDE, "nosuchop(value)"),),
+        validators=(withValidator("nosuchop(value)"),),
     )
     definition = _definition(args=(_arg(children=(child,)),))
     assert len(validate_definition_against_catalog(definition, electron_view())) == 1
-
-
-def test_port_group_effects_are_checked() -> None:
-    definition = _definition(
-        port_groups=(
-            PortGroupInput(
-                key="g", effects=(withEffect(EffectKind.HIDE, "nosuchop(value)"),)
-            ),
-        )
-    )
-    findings = validate_definition_against_catalog(definition, electron_view())
-    assert [f.code for f in findings] == [UNKNOWN_OPERATION]
-    assert "port group" in findings[0].message
 
 
 def test_a_custom_widget_is_a_one_node_manifest() -> None:
@@ -141,19 +115,12 @@ def test_iter_definition_calls_finds_every_call() -> None:
             _arg(
                 "a",
                 validators=(withValidator("value > 1"),),
-                effects=(withEffect(EffectKind.HIDE, "value > 2"),),
-            ),
-        ),
-        port_groups=(
-            PortGroupInput(
-                key="g", effects=(withEffect(EffectKind.HIDE, "value > 3"),)
             ),
         ),
     )
     owners = [owner for owner, _ in iter_definition_calls(definition)]
-    assert len(owners) == 3
+    assert len(owners) == 1
     assert any("validator" in o for o in owners)
-    assert any("port group" in o for o in owners)
 
 
 def test_iter_definition_widgets_finds_nested_and_fallback_widgets() -> None:

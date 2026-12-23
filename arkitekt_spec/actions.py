@@ -23,7 +23,6 @@ from arkitekt_spec.rules import (
     AskBlokRules,
     BlokRules,
     DefinitionRules,
-    EffectRules,
     FitsRules,
     ImplementationRules,
     InformBlokRules,
@@ -128,15 +127,6 @@ class Execution(str, Enum):
 
     PLAIN = "PLAIN"
     WORKFLOW = "WORKFLOW"
-    __str__ = str.__str__
-
-
-class EffectKind(str, Enum):
-    """The kind of effect."""
-
-    MESSAGE = "MESSAGE"
-    HIDE = "HIDE"
-    CUSTOM = "CUSTOM"
     __str__ = str.__str__
 
 
@@ -903,8 +893,9 @@ class ArgPortFields(PortRules, ActionModel):
         description="Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null",
     )
     "Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null\nDefault: False"
-    effects: tuple["EffectInput", ...] | None = Field(
-        default=None, description="The effects of the port"
+    effects: tuple[()] | None = Field(
+        default=None,
+        description="Always empty: ports have no effects any more. Part of the definition's hash.",
     )
     choices: tuple["ChoiceInput", ...] | None = Field(
         default=None,
@@ -1509,13 +1500,13 @@ class DefinitionInput(DefinitionRules, ActionModel):
             )
         return self
 
-    port_groups: Annotated[tuple["PortGroupInput", ...], GraphQLDefault("[]")] = Field(
+    port_groups: Annotated[tuple[()], GraphQLDefault("[]")] = Field(
         validation_alias=AliasChoices("port_groups", "portGroups"),
         serialization_alias="portGroups",
         default=(),
-        description="The port groups of the definition. This is used to group ports together in the UI",
+        description="Always empty: there are no port groups any more. Part of the definition's hash.",
     )
-    "The port groups of the definition. This is used to group ports together in the UI\nDefault: []"
+    "Always empty: there are no port groups any more. Part of the definition's hash.\nDefault: []"
     args: Annotated[tuple[ArgPortInput, ...], GraphQLDefault("[]")] = Field(
         default=(),
         description="The args of the definition. This is the input ports of the definition",
@@ -1568,47 +1559,6 @@ class DynamicValueInput(ActionModel):
     path: str | None = Field(
         default=None,
         description="JSON Pointer to a variable inside the Blok's isolated data model (e.g., '/microscope/exposure').",
-    )
-    model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
-    )
-
-
-class EffectInput(EffectRules, ActionModel):
-    """
-    An effect is a way to modify a port based on a condition. For example,
-    you could have an effect that hides the port if another port meets a condition,
-    e.g. when the user selects a certain option in a dropdown, another port is hidden.
-
-    The condition is a pure blok UtilCall (`call`) evaluated client-side against the
-    catalog; it must return a boolean deciding whether the effect applies. `dependencies`
-    is the authoritative list of other ports the call may reference (plus `value` for the
-    port's own value).
-    """
-
-    call: "UtilCallInput" = Field(
-        description="The pure blok UtilCall, evaluated client-side against the catalog, that decides whether the effect applies. It must return a boolean. Argument value_paths may only reference names listed in `dependencies`, plus `value` for the port's own value."
-    )
-    dependencies: Annotated[tuple[str, ...], GraphQLDefault("[]")] = Field(
-        default=(),
-        description="The form-field subscription list of the effect: the keys of the other ports whose values the call may reference. This list is authoritative: a value_path in the call may only reference these names (plus `value` for the port's own value). Use the .. syntax to traverse the tree of ports, e.g. 'foo..bar' for the child 'bar' of port 'foo'.",
-    )
-    "The form-field subscription list of the effect: the keys of the other ports whose values the call may reference. This list is authoritative: a value_path in the call may only reference these names (plus `value` for the port's own value). Use the .. syntax to traverse the tree of ports, e.g. 'foo..bar' for the child 'bar' of port 'foo'.\nDefault: []"
-    message: str | None = Field(
-        default=None,
-        description="The message to display when the effect is applied (if it is a message effect)",
-    )
-    kind: EffectKind = Field(
-        description="The kind of the effect. Can be either message, hide or custom"
-    )
-    fade: Annotated[bool, GraphQLDefault("True")] = Field(
-        default=True,
-        description="Whether to fade out the port when the effect is applied (if it is a hide effect)",
-    )
-    "Whether to fade out the port when the effect is applied (if it is a hide effect)\nDefault: True"
-    source: str | None = Field(
-        default=None,
-        description="The authoring expression the call was compiled from (informational; never parsed or validated by the server).",
     )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
@@ -2040,33 +1990,6 @@ class OptimisticInput(ActionModel):
     )
 
 
-class PortGroupInput(ActionModel):
-    """A Port Group is a group of ports that are related to each other. It is used to group ports together in the UI and provide a better user experience."""
-
-    key: str = Field(
-        description="The key of the port group. This is used to uniquely identify the port group"
-    )
-    title: str | None = Field(
-        default=None, description="The title of the port group, displayed in the UI"
-    )
-    description: str | None = Field(
-        default=None,
-        description="The description of the port group, displayed in the UI",
-    )
-    effects: Annotated[tuple[EffectInput, ...], GraphQLDefault("[]")] = Field(
-        default=(), description="The effects applied to the port group as a whole"
-    )
-    "The effects applied to the port group as a whole\nDefault: []"
-    ports: Annotated[tuple[str, ...], GraphQLDefault("[]")] = Field(
-        default=(),
-        description="The keys of the root arg ports in this group; a port belongs to at most one group",
-    )
-    "The keys of the root arg ports in this group; a port belongs to at most one group\nDefault: []"
-    model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
-    )
-
-
 class PortMatchInput(ActionModel):
     """A structural (and optionally object-level) match against a port. Purely
     structural fields target the port shape; the optional ``descriptors`` carry a concrete
@@ -2169,8 +2092,9 @@ class ReturnPortInput(PortRules, ActionModel):
         description="Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null",
     )
     "Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null\nDefault: False"
-    effects: tuple[EffectInput, ...] | None = Field(
-        default=None, description="The effects of the port"
+    effects: tuple[()] | None = Field(
+        default=None,
+        description="Always empty: ports have no effects any more. Part of the definition's hash.",
     )
     choices: tuple[ChoiceInput, ...] | None = Field(
         default=None,
@@ -2414,7 +2338,6 @@ ComponentPropInput.model_rebuild()
 CustomAssignWidgetInput.model_rebuild()
 CustomReturnWidgetInput.model_rebuild()
 DefinitionInput.model_rebuild()
-EffectInput.model_rebuild()
 ImplementAgentInput.model_rebuild()
 EstimatedRuntimeInput.model_rebuild()
 FitsInput.model_rebuild()

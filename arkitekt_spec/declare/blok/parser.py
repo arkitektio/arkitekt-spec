@@ -21,7 +21,7 @@ _DESCRIPTOR_KEY = re.compile(r"(?<![\w\"'])@[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")
 class PortCallParser:
     """Parses a pure port-call expression such as ``value > 3`` or ``gt(value, other.min)``.
 
-    Port validators and effects carry a :class:`UtilCallInput` that the UI evaluates
+    Port validators carry a :class:`UtilCallInput` that the UI evaluates
     against its catalog. The expression is a Python expression subset:
 
     - a call whose callee is the operation (``gt``, ``math.multiply``); a leading
@@ -423,7 +423,7 @@ class PortCallParser:
 def parse_util_call(expression: str) -> UtilCallInput:
     """Parse a pure port-call expression into a :class:`UtilCallInput`.
 
-    Used for port validators and effects. ``value`` refers to the port's own value,
+    Used for port validators. ``value`` refers to the port's own value,
     other names refer to sibling ports (``other`` or ``other.child``); operator sugar,
     nested calls, literals, keyword arguments, lists and dicts are supported (see
     :class:`PortCallParser`).

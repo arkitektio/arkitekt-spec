@@ -40,7 +40,6 @@ from arkitekt_spec.actions import (
     InformBlokInput,
     OptimisticInput,
     PlaceRequirementInput,
-    PortGroupInput,
     TestTargetInput,
     ValidatorInput,
 )
@@ -443,7 +442,6 @@ def declare_implementation(
     stateful: bool = False,
     widgets: dict[str, AssignWidgetInput] | None = None,
     collections: list[str] | None = None,
-    port_groups: list[PortGroupInput] | None = None,
     is_test_for: list[TestTargetInput] | None = None,
     validators: dict[str, list[ValidatorInput]] | None = None,
     structure_registry: StructureRegistry | None = None,
@@ -484,7 +482,6 @@ def declare_implementation(
     stateful: bool = False,
     widgets: dict[str, AssignWidgetInput] | None = None,
     collections: list[str] | None = None,
-    port_groups: list[PortGroupInput] | None = None,
     is_test_for: list[TestTargetInput] | None = None,
     validators: dict[str, list[ValidatorInput]] | None = None,
     structure_registry: StructureRegistry | None = None,
@@ -524,7 +521,6 @@ def declare_implementation(
     description: str | None = None,
     widgets: dict[str, AssignWidgetInput] | None = None,
     collections: list[str] | None = None,
-    port_groups: list[PortGroupInput] | None = None,
     is_test_for: list[TestTargetInput] | None = None,
     optimistics: list[OptimisticCoercible] | None = None,
     validators: dict[str, list[ValidatorInput]] | None = None,
@@ -584,7 +580,6 @@ def declare_implementation(
             function uses state variables).
         widgets (Optional[Dict[str, AssignWidgetInput]]): Widgets per argument.
         collections (Optional[List[str]]): Organizational groupings.
-        port_groups (Optional[List[PortGroupInput]]): Port group assignments.
         is_test_for (Optional[List[TestTargetInput]]): Actions this function is a
             test for, each identified by hash or by (app, key, version).
         validators (Optional[Dict[str, List[ValidatorInput]]]): Input validation
@@ -651,7 +646,6 @@ def declare_implementation(
         widgets=widgets,
         validators=validators,
         collections=collections,
-        port_groups=port_groups,
         is_test_for=is_test_for,
         stateful=stateful,
         version=version,
