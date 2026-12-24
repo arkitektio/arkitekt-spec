@@ -548,7 +548,11 @@ class Task(Protocol):
         *args: Any,  # the action's own arguments
         **kwargs: Any,  # ditto, by keyword
     ) -> object:  # whatever the action returns
-        """Call an action as a child of this task, blocking for its result.
+        """Call an action as a child of this task and wait for its result::
+
+            task.call(action, x=21)
+
+        Takes the options of :meth:`acall` as keywords.
 
         Raises:
             NoCallerError: If nothing routes this task's calls (a local task, a
@@ -570,21 +574,32 @@ class Task(Protocol):
         state_requires: list[StateRequirement] | None = None,
         **kwargs: Any,  # ditto, by keyword
     ) -> object:  # whatever the action returns
-        """Call an action as a child of this task.
+        """Call an action as a child of this task::
 
-        ``target`` is an already-fetched ``Action`` or ``Implementation``: a task knows
-        no client, so it cannot look one up.
+            action = await rekuest.aresolve(action_id)  # rekuest: Rekuest, a parameter
+            await task.acall(action, x=21)
 
-        Unless the run is in auto-mode, the server holds the child until a person
-        approves it; ``prompt`` is what they are shown about why.
+        For an action found at run time, in a workflow with ``dynamic_calls=True``. An action
+        you know beforehand is better declared as a dependency. Unless the run is in
+        auto-mode, a person approves the call before it runs.
 
-        ``state_requires`` is what the child's agent's state must hold for it to run
-        (:class:`StateRequirement`).
-
-        ``ephemeral`` is for previews: the server drops the child, and what it calls, a
-        while after the run is over (a day by default). A child that returned a stored
-        structure keeps its row, without its history; data it made and did not return
-        loses that record.
+        Args:
+            target: A fetched action or implementation. A task cannot look one up by id.
+            *args: The action's arguments, in the order it declares them.
+            reference: Your own name for this call. The same call under the same name finds
+                the first task instead of starting another. Made up when left out.
+            hooks: Actions the server starts along with the task.
+            capture: Put what the action prints into the task's log. Its agent starts no
+                other task meanwhile.
+            ephemeral: For previews: the server drops the child, and what it called, a while
+                after the run ended (a day by default). A structure it returned keeps its
+                record, other data it made does not.
+            escalate_to_interrupt: When cancelled, interrupt the child if it has not ended
+                within ``cancel_timeout``.
+            cancel_timeout: Seconds a cancelled call waits for its child to end (5 by default).
+            prompt: Why, in your words, for the person who approves the call.
+            state_requires: What the child's agent's state must hold for it to run.
+            **kwargs: The action's arguments, by name.
 
         Raises:
             NoCallerError: If nothing routes this task's calls.
