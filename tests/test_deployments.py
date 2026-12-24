@@ -57,7 +57,7 @@ def test_the_action_language_is_typed_and_reads_both_spellings() -> None:
     legacy = load_deployments(_versioned_legacy_file())
     definition = legacy.app_images[0].inspection.implementations[0].definition
     assert definition.key == "convert_omero"
-    assert definition.is_dev is False  # read from camelCase `isDev`
+    assert definition.allow_probe is False
 
 
 def test_an_unknown_envelope_key_is_ignored_not_refused() -> None:

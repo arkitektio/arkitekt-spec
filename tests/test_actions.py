@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from pydantic import ValidationError
 
 from arkitekt_spec import Inspection, definition_hash
 from arkitekt_spec.actions import DefinitionInput, ImplementationInput
@@ -36,17 +35,13 @@ def test_a_null_for_a_nullable_field_stays_null() -> None:
     assert implementation.definition.args[0].label is None
 
 
-def test_an_unknown_key_in_a_definition_is_refused() -> None:
-    raw = dict(VECTORS[0]["implementation"])
-    raw["definition"] = {**raw["definition"], "argz": []}
-    with pytest.raises(ValidationError):
-        ImplementationInput.model_validate(raw)
-
-
 def test_the_hash_ignores_what_is_not_identity() -> None:
+    """Texts, qualifiers and another spec's fields (the vectors carry some) are not in it."""
     raw = VECTORS[0]["implementation"]["definition"]
     a = DefinitionInput.model_validate(raw)
-    b = DefinitionInput.model_validate({**raw, "idempotent": True})
+    b = DefinitionInput.model_validate(
+        {**raw, "idempotent": True, "description": "Said better.", "retired": 1}
+    )
     assert definition_hash(a) == definition_hash(b)
 
 

@@ -58,7 +58,7 @@ definitions:
       version: '1'
     dependencies: []
     interface: convert_omero_file
-  server_hash: 5676bdcf6638fe0938e189377575537c24e028685b8596d3f2f70876f6fdd99c
+  server_hash: a922ba163988fc66f09a141f8eb11f9325fcdd4d6e63c5589bce8f7c65de5fa2
 - source: golden fixture (camelCase, exclude_none)
   implementation:
     definition:
@@ -95,7 +95,7 @@ definitions:
     interface: predict_flou2
     locks: []
     needsToken: true
-  server_hash: 081c3fb1d1395ef9371aa56021c3ea80bb5ddf32171b15df47fde91cccb92d14
+  server_hash: 30a121b90d7bedcb197739f0910f65adb2438da3407c5ed2bee87d7b1b0f63cb
 - source: starmist inspect all from PyPI arkitekt 3.2.0 (snake_case, explicit nulls), tracks removed
   implementation:
     definition:
@@ -208,7 +208,7 @@ definitions:
     optimistics: []
     params: null
     provenance_audience: null
-  server_hash: 6b1bb50e2bd3c8d0c605280be8915abc4fd7d0cfc90e68ba60ba6455a43291e8
+  server_hash: 95b295f952e2b1774fd200e82885fbaaa11d6399f8b6870d0c1d1b21ff11ca7c
 - source: starmist inspect all from PyPI arkitekt 3.2.0 (snake_case, explicit nulls), tracks removed
   implementation:
     definition:
@@ -323,4 +323,4 @@ definitions:
     optimistics: []
     params: null
     provenance_audience: null
-  server_hash: 49fa84ec1c5b45e7603794f499665a476f176a3900f7d40010bd6ab630d4e86e
+  server_hash: d6f5cf3508208c0a76364c5dd206fbfcc604abd1b6f0f01ff3923d378749ea4a

@@ -314,7 +314,7 @@ def argument_type(
     return match_type(match) if match is not None else None
 
 
-BORROW_EXCLUDED = frozenset({"key", "default", "validators", "effects"})
+BORROW_EXCLUDED = frozenset({"key", "default", "validators"})
 """What ``like`` leaves of the argument's port: validators name the action's other arguments."""
 
 

@@ -13,7 +13,6 @@ app_images:
         allowProbe: false
         args:
         - description: The fluorescence image to segment
-          effects: []
           identifier: '@mikro/lens'
           key: image
           kind: STRUCTURE
@@ -28,16 +27,13 @@ app_images:
         - segmentation
         description: Segments nuclei in a single-channel fluorescence image.
         idempotent: false
-        isDev: false
         isTestFor: []
         key: predict_flou2
         kind: FUNCTION
         name: Segment Fluorescent Nuclei
-        portGroups: []
         pure: false
         returns:
-        - effects: []
-          identifier: '@mikro/lens'
+        - identifier: '@mikro/lens'
           key: return0
           kind: STRUCTURE
           nullable: false

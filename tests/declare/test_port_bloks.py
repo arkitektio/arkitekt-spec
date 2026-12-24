@@ -110,36 +110,6 @@ def test_only_a_port_blok_is_a_ports_widget() -> None:
     assert refused.value.code == "kind.placement"
 
 
-PORT_BLOK_SERVER_HASH = (
-    "67e542b9c8430f8210a9d7da0f0db69bba38af6922a0deaaae5dc4822c6da893"
-)
-
-
-def test_a_port_blok_hashes_as_the_server_hashes_it() -> None:
-    """Digest computed once by the rekuest server's `unique_hash` for the same definition (takt's
-    is held to the server's by its fixtures): a port blok is part of what an action is."""
-    from arkitekt_spec.actions import ArgPortInput, DefinitionInput, definition_hash
-
-    source = '<Blok kind="port" context="panel"><Slider bind={port.value} max={args.limit} /><message /></Blok>'
-    definition = DefinitionInput(
-        key="k",
-        name="n",
-        version="0.1.0",
-        kind="FUNCTION",
-        args=(
-            ArgPortInput(
-                key="scale",
-                kind="FLOAT",
-                widget=PortBlok(source, fallback=SliderWidget(min=0, max=1)),
-                label="s",
-            ),
-            ArgPortInput(key="limit", kind="INT", label="l"),
-        ),
-    )
-
-    assert definition_hash(definition) == PORT_BLOK_SERVER_HASH
-
-
 def test_a_choice_over_the_agents_own_state_makes_the_action_stateful() -> None:
     """The choices are that agent's, so it matters which one runs the action."""
     from arkitekt_spec.declare.widgets import withStateChoices

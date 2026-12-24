@@ -494,7 +494,6 @@
       "type": "string"
     },
     "AgentDependencyInput": {
-      "additionalProperties": false,
       "description": "A dependency for a implementation. By defining dependencies, you can\ncreate a dependency graph for your implementations and actions",
       "properties": {
         "action_dependencies": {
@@ -639,19 +638,6 @@
           "description": "Whether the dependency is optional or not. If the dependency is optional, users can choose to not provide it",
           "title": "Optional",
           "type": "boolean"
-        },
-        "prefered_instances": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The prefered amount of instances for the agent. This is used to identify the demand in the system.",
-          "title": "Prefered Instances"
         },
         "slots": {
           "anyOf": [
@@ -955,7 +941,6 @@
       "type": "object"
     },
     "ArgPortInput": {
-      "additionalProperties": false,
       "description": "A Port is a single input or output of an action, identified by its `key` and typed by its `kind`.\n\nSTRUCTURE, MEMORY_STRUCTURE and INTERFACE ports carry an `identifier` of the form `@package/key`\n(e.g. `@mikro/image`); ports with the same identifier are compatible. LIST and DICT ports have one\nchild (the item type), UNION ports two or more (the variants), MODEL ports one per field. ENUM ports\ndeclare `choices`. See docs/design/ports.md for the full table.",
       "properties": {
         "children": {
@@ -1026,21 +1011,6 @@
           "default": null,
           "description": "For QUANTITY ports: the pint dimensionality string, e.g. \"[mass] * [length] ** 2 / [time] ** 3 / [current]\". This is the wiring-compatibility key between quantity ports.",
           "title": "Dimension"
-        },
-        "effects": {
-          "anyOf": [
-            {
-              "maxItems": 0,
-              "minItems": 0,
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Always empty: ports have no effects any more. Part of the definition's hash.",
-          "title": "Effects"
         },
         "identifier": {
           "anyOf": [
@@ -2393,7 +2363,6 @@
       "type": "object"
     },
     "DefinitionInput": {
-      "additionalProperties": false,
       "description": "A definition\n\nDefinitions are the building implementation for Actions and provide the\ninformation needed to create a action. They are primarly composed of a name,\na description, and a list of ports.\n\nDefinitions provide a protocol of input and output, and do not contain\nany information about the actual implementation of the action ( this is handled\nby a implementation that implements a action).",
       "properties": {
         "allow_probe": {
@@ -2457,12 +2426,6 @@
           "title": "Idempotent",
           "type": "boolean"
         },
-        "is_dev": {
-          "default": false,
-          "description": "Whether the definition is a dev definition or not. If the definition is a dev definition, it can be used to create a dev action. If the definition is not a dev definition, it cannot be used to create a dev action",
-          "title": "Is Dev",
-          "type": "boolean"
-        },
         "is_test_for": {
           "default": [],
           "description": "The actions this definition is a test for, each identified by hash or by (app, key, version).",
@@ -2485,14 +2448,6 @@
           "description": "The name of the actions. This is used to uniquely identify the definition",
           "title": "Name",
           "type": "string"
-        },
-        "port_groups": {
-          "default": [],
-          "description": "Always empty: there are no port groups any more. Part of the definition's hash.",
-          "maxItems": 0,
-          "minItems": 0,
-          "title": "Port Groups",
-          "type": "array"
         },
         "protocols": {
           "default": [],
@@ -2873,8 +2828,7 @@
       "type": "object"
     },
     "ImplementationInput": {
-      "additionalProperties": false,
-      "description": "A implementation is a blueprint for a action. It is composed of a definition, a list of dependencies, and a list of params.",
+      "description": "A implementation is a blueprint for a action. It is composed of a definition and a list of dependencies.",
       "properties": {
         "asks": {
           "anyOf": [
@@ -3011,19 +2965,6 @@
           "description": "The bloks this implementation shows a person while a task goes on, declared up front: a task names one by its key.",
           "title": "Informs"
         },
-        "instance_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The instance id of the agent this implementation is bound to.",
-          "title": "Instance Id"
-        },
         "interface": {
           "description": "The interface of the implementation. This is used to group implementations together in the UI",
           "title": "Interface",
@@ -3095,17 +3036,6 @@
           "default": null,
           "description": "The optimistics of the definition. This is used to optimistically set state values when the action is assigned, to provide a better user experience.",
           "title": "Optimistics"
-        },
-        "params": {
-          "anyOf": [
-            {},
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The params of the implementation. This is used to pass parameters to the implementation",
-          "title": "Params"
         },
         "place_requires": {
           "anyOf": [
@@ -4252,7 +4182,6 @@
       "type": "object"
     },
     "ReturnPortInput": {
-      "additionalProperties": false,
       "description": "A Port is a single input or output of an action, identified by its `key` and typed by its `kind`.\n\nSTRUCTURE, MEMORY_STRUCTURE and INTERFACE ports carry an `identifier` of the form `@package/key`\n(e.g. `@mikro/image`); ports with the same identifier are compatible. LIST and DICT ports have one\nchild (the item type), UNION ports two or more (the variants), MODEL ports one per field. ENUM ports\ndeclare `choices`. See docs/design/ports.md for the full table.",
       "properties": {
         "children": {
@@ -4312,21 +4241,6 @@
           "default": null,
           "description": "For QUANTITY ports: the pint dimensionality string, e.g. \"[mass] * [length] ** 2 / [time] ** 3 / [current]\". This is the wiring-compatibility key between quantity ports.",
           "title": "Dimension"
-        },
-        "effects": {
-          "anyOf": [
-            {
-              "maxItems": 0,
-              "minItems": 0,
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Always empty: ports have no effects any more. Part of the definition's hash.",
-          "title": "Effects"
         },
         "identifier": {
           "anyOf": [

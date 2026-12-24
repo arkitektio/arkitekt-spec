@@ -1368,7 +1368,6 @@ class StructureRegistry(BaseModel):
             key=key,
             label=label,
             nullable=nullable,
-            effects=(),
             description=description or fullfilled_type.description,
         )
         # Return ports carry neither a default nor validators on the server.

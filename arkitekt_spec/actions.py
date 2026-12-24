@@ -817,12 +817,6 @@ class AgentDependencyInput(ActionModel):
         default=None,
         description="The maximum amount of viable instances for the agent. This is used to identify the demand in the system.",
     )
-    prefered_instances: int | None = Field(
-        validation_alias=AliasChoices("prefered_instances", "preferedInstances"),
-        serialization_alias="preferedInstances",
-        default=None,
-        description="The prefered amount of instances for the agent. This is used to identify the demand in the system.",
-    )
     manual: bool | None = Field(
         default=None,
         description="False: never done by a person. Unset allows it.",
@@ -839,8 +833,9 @@ class AgentDependencyInput(ActionModel):
         default=None,
         description="Locks of the bound agent a run may take (protocol `Lock` attributes), by key.",
     )
+    # Another spec's fields are ignored, as the server ignores them.
     model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+        frozen=True, extra="ignore", populate_by_name=True, use_enum_values=True
     )
 
 
@@ -893,10 +888,6 @@ class ArgPortFields(PortRules, ActionModel):
         description="Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null",
     )
     "Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null\nDefault: False"
-    effects: tuple[()] | None = Field(
-        default=None,
-        description="Always empty: ports have no effects any more. Part of the definition's hash.",
-    )
     choices: tuple["ChoiceInput", ...] | None = Field(
         default=None,
         description="The values the port accepts (required for ENUM; optional for INT, FLOAT, STRING). Rendered by CHOICE widgets.",
@@ -953,6 +944,8 @@ class ArgPortInput(ArgPortFields):
     kind: PortKind = Field(
         description="The kind of the port. This is the type of the port. Can be either int, string, structure, list, bool, dict, float, date, union or model"
     )
+    # Another spec's fields are ignored, as the server ignores them.
+    model_config = ConfigDict(extra="ignore")
 
 
 AssignWidgetInput = Annotated[
@@ -1500,13 +1493,6 @@ class DefinitionInput(DefinitionRules, ActionModel):
             )
         return self
 
-    port_groups: Annotated[tuple[()], GraphQLDefault("[]")] = Field(
-        validation_alias=AliasChoices("port_groups", "portGroups"),
-        serialization_alias="portGroups",
-        default=(),
-        description="Always empty: there are no port groups any more. Part of the definition's hash.",
-    )
-    "Always empty: there are no port groups any more. Part of the definition's hash.\nDefault: []"
     args: Annotated[tuple[ArgPortInput, ...], GraphQLDefault("[]")] = Field(
         default=(),
         description="The args of the definition. This is the input ports of the definition",
@@ -1527,15 +1513,9 @@ class DefinitionInput(DefinitionRules, ActionModel):
         description="The actions this definition is a test for, each identified by hash or by (app, key, version).",
     )
     "The actions this definition is a test for, each identified by hash or by (app, key, version).\nDefault: []"
-    is_dev: Annotated[bool, GraphQLDefault("False")] = Field(
-        validation_alias=AliasChoices("is_dev", "isDev"),
-        serialization_alias="isDev",
-        default=False,
-        description="Whether the definition is a dev definition or not. If the definition is a dev definition, it can be used to create a dev action. If the definition is not a dev definition, it cannot be used to create a dev action",
-    )
-    "Whether the definition is a dev definition or not. If the definition is a dev definition, it can be used to create a dev action. If the definition is not a dev definition, it cannot be used to create a dev action\nDefault: False"
+    # Another spec's fields are ignored, as the server ignores them.
     model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+        frozen=True, extra="ignore", populate_by_name=True, use_enum_values=True
     )
 
 
@@ -1815,7 +1795,7 @@ class FitsInput(FitsRules, ActionModel):
 
 
 class ImplementationInput(ImplementationRules, ActionModel):
-    """A implementation is a blueprint for a action. It is composed of a definition, a list of dependencies, and a list of params."""
+    """A implementation is a blueprint for a action. It is composed of a definition and a list of dependencies."""
 
     definition: DefinitionInput = Field(
         description="The definition of the implementation. This is used to uniquely identify the implementation"
@@ -1829,16 +1809,6 @@ class ImplementationInput(ImplementationRules, ActionModel):
     "The agent dependencies required by this implementation.\nDefault: []"
     interface: str = Field(
         description="The interface of the implementation. This is used to group implementations together in the UI",
-    )
-    params: Any | None = Field(
-        default=None,
-        description="The params of the implementation. This is used to pass parameters to the implementation",
-    )
-    instance_id: str | None = Field(
-        validation_alias=AliasChoices("instance_id", "instanceId"),
-        serialization_alias="instanceId",
-        default=None,
-        description="The instance id of the agent this implementation is bound to.",
     )
     locks: tuple[str, ...] | None = Field(
         default=None,
@@ -1936,8 +1906,9 @@ class ImplementationInput(ImplementationRules, ActionModel):
         description="Whether a task may also call actions it found at run time, not only its declared dependencies. A WORKFLOW only; the server refuses it otherwise, and without the `rekuest_dynamic_call` scope.",
     )
 
+    # Another spec's fields are ignored, as the server ignores them.
     model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+        frozen=True, extra="ignore", populate_by_name=True, use_enum_values=True
     )
 
 
@@ -2092,10 +2063,6 @@ class ReturnPortInput(PortRules, ActionModel):
         description="Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null",
     )
     "Whether the port is nullable or not. If the port is nullable, it can be set to null. If the port is not nullable, it cannot be set to null\nDefault: False"
-    effects: tuple[()] | None = Field(
-        default=None,
-        description="Always empty: ports have no effects any more. Part of the definition's hash.",
-    )
     choices: tuple[ChoiceInput, ...] | None = Field(
         default=None,
         description="The values the port accepts (required for ENUM; optional for INT, FLOAT, STRING). Rendered by CHOICE widgets.",
@@ -2128,8 +2095,9 @@ class ReturnPortInput(PortRules, ActionModel):
         default=None,
         description="The provisions for the port. Provisions are key-value pairs that can be used to add additional metadata to a port. When using rekuest's action search, you can filter actions based on their port provisions",
     )
+    # Another spec's fields are ignored, as the server ignores them.
     model_config = ConfigDict(
-        frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
+        frozen=True, extra="ignore", populate_by_name=True, use_enum_values=True
     )
 
 
@@ -2349,36 +2317,43 @@ SearchAssignWidgetInput.model_rebuild()
 StateAccessorInput.model_rebuild()
 StateChoiceAssignWidgetInput.model_rebuild()
 
-#: The fields of a definition that make up its identity, and so its hash.
-#: Qualifiers and the like are deliberately absent: changing them must not make an
-#: action a different action.
-DEFINITION_HASH_KEYS: frozenset[str] = frozenset(
-    {
-        "name",
-        "description",
-        "args",
-        "returns",
-        "stateful",
-        "is_test_for",
-        "collections",
-        "key",
-        "version",
-        "kind",
-        "port_groups",
-    }
-)
+
+def _filled(**fields: Any) -> dict[str, Any]:  # noqa: ANN401
+    """The fields that say something: no None, False, empty text or empty tuple."""
+    return {key: value for key, value in fields.items() if value}
+
+
+def _shape(port: "ArgPortInput | ReturnPortInput") -> dict[str, Any]:
+    """What a value of the port may be, as the hash counts it."""
+    side = "requires" if isinstance(port, ArgPortInput) else "provides"
+    constraints = getattr(port, side) or ()
+    return _filled(
+        key=port.key,
+        kind=port.kind,
+        identifier=port.identifier,
+        nullable=port.nullable,
+        dimension=port.dimension,
+        reference_unit=port.reference_unit,
+        choices=[choice.value for choice in port.choices or ()],
+        children=[_shape(child) for child in port.children or ()],
+        **{side: [constraint.model_dump(mode="json") for constraint in constraints]},
+    )
 
 
 def definition_hash(definition: DefinitionInput) -> str:
     """The stable identity of an action definition (stored by rekuest as ``Action.hash``).
 
-    sha256 over the identity-bearing fields of the definition's plain (snake_case)
-    dump, serialised with sorted keys. This is the rekuest server's algorithm; every
-    producer and consumer computes it here rather than re-implementing it.
+    What the action is to its callers: its key, version, kind, whether it is stateful, and
+    the shape of its ports. Its texts, widgets, defaults and validators are not in it, and an
+    empty value is left out, so rewording an action or a new field does not change it. This is
+    the rekuest server's algorithm; every producer and consumer computes it here.
     """
-    identity = {
-        key: value
-        for key, value in definition.model_dump().items()
-        if key in DEFINITION_HASH_KEYS
-    }
+    identity = _filled(
+        key=definition.key,
+        version=definition.version,
+        kind=definition.kind,
+        stateful=definition.stateful,
+        args=[_shape(port) for port in definition.args],
+        returns=[_shape(port) for port in definition.returns],
+    )
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()

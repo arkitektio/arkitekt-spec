@@ -376,7 +376,6 @@ def _convert_object_to_port(
             label=label,
             nullable=nullable,
             description=description,
-            effects=(),
             **direction_kwargs,
         )
         fields.update(extra)
@@ -675,19 +674,6 @@ def prepare_definition(
 
     definition_key = key or function_name
 
-    is_dev = False
-
-    # Whether the action carries any human-written documentation. The registered
-    # name is *never* taken from the docstring (see below), so an undocumented
-    # function is still perfectly registerable -- it is just flagged as a "dev"
-    # (insufficiently documented) action.
-    has_documentation = bool(
-        description or docstring.short_description or docstring.long_description
-    )
-
-    if not has_documentation:
-        is_dev = True
-
     type_hints = get_type_hints(function, include_extras=True)
 
     function_ins_annotation = sig.parameters
@@ -856,7 +842,6 @@ def prepare_definition(
         args=tuple(args),
         returns=tuple(returns),
         kind=ActionKind.GENERATOR if is_generator else ActionKind.FUNCTION,
-        isDev=is_dev,
         stateful=stateful,
         isTestFor=tuple(is_test_for or []),
         catalogs=tuple(catalogs) if catalogs else None,

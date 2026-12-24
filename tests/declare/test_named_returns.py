@@ -134,7 +134,7 @@ def test_an_unnamed_return_is_the_port_it_was() -> None:
         == prepare_definition(named, structure_registry=registry).returns
     )
     assert prepare_definition(plain, structure_registry=registry).returns == (
-        ReturnPortInput(key="return0", kind=PortKind.INT, nullable=False, effects=()),
+        ReturnPortInput(key="return0", kind=PortKind.INT, nullable=False),
     )
 
 
