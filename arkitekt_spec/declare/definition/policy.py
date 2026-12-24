@@ -62,7 +62,7 @@ class CallPolicy:
         inquire_after: Seconds of silence from the task after which the call asks the task's
             agent whether it is still on it (``0`` never asks).
         on_lost: What becomes of the task should its agent be lost while it runs: ``"FAIL"``,
-            ``"RESUME"`` (a workflow) or ``"RESTART"`` (an action declared idempotent).
+            ``"RESUME"`` (a workflow) or ``"RESTART"`` (anything else).
         max_resumes: How often it may be sent again before it ends lost after all.
     """
 
@@ -100,8 +100,9 @@ def policy(
             string like ``"5s"`` or ``"2m"``. ``0`` never asks.
         on_lost: What becomes of the task should its agent be lost while it runs: ``"FAIL"``
             (it ends lost, and the call raises), ``"RESUME"`` (a workflow goes on from what it
-            recorded) or ``"RESTART"`` (an action declared idempotent is run again). The
-            server refuses what the other app's implementation did not declare.
+            recorded) or ``"RESTART"`` (anything else is run again from the start). That a
+            repeat is fine is your judgement: the action's ``effects`` advise you, and
+            nothing checks them.
         max_resumes: How often the task may be sent again before it ends lost after all.
 
     Returns:
