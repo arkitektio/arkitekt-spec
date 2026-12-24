@@ -3,7 +3,7 @@
 import hashlib
 import inspect
 import warnings
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from typing import (
     TYPE_CHECKING,
@@ -39,7 +39,6 @@ from arkitekt_spec.actions import (
     ImplementationInput,
     InformBlokInput,
     OptimisticInput,
-    PlaceRequirementInput,
     TestTargetInput,
     ValidatorInput,
 )
@@ -74,6 +73,7 @@ from arkitekt_spec.declare.things import (
     Places,
     place_requires_of,
     refuse_slot_parameters,
+    refuse_unpicked,
     routes_of,
     teaches_of,
 )
@@ -383,8 +383,9 @@ def register_func(
         dependencies=frozenset(dependency.key for dependency in dependencies),
         workflow=workflow,
     )
-    requirements = place_requires_of(function_or_actor, places, config.place_requires)
+    requirements = place_requires_of(function_or_actor, places)
     routes = routes_of(function_or_actor, places)
+    refuse_unpicked(interface, dependencies, requirements, routes)
     # Set only when there are some, so an action without keeps its wire bytes.
     if requirements:
         declared_fits["place_requires"] = requirements
@@ -462,7 +463,6 @@ def declare_implementation(
     dynamic_informs: bool = False,
     estimated_runtime: str | None = None,
     estimated_runtime_ui: str | None = None,
-    place_requires: Sequence[PlaceRequirementInput] | None = None,
     declared_at: DeclaredAt | None = None,
 ) -> WrappedFunction[P, R]:
     """Register a function directly: ``declare_implementation(fn, implementation_registry=...)``."""
@@ -502,7 +502,6 @@ def declare_implementation(
     dynamic_informs: bool = False,
     estimated_runtime: str | None = None,
     estimated_runtime_ui: str | None = None,
-    place_requires: Sequence[PlaceRequirementInput] | None = None,
     declared_at: DeclaredAt | None = None,
 ) -> Callable[[Callable[P, R]], WrappedFunction[P, R]]:
     """Build a configured decorator: ``declare_implementation(implementation_registry=..., name=...)``."""
@@ -541,7 +540,6 @@ def declare_implementation(
     dynamic_informs: bool = False,
     estimated_runtime: str | None = None,
     estimated_runtime_ui: str | None = None,
-    place_requires: Sequence[PlaceRequirementInput] | None = None,
     declared_at: DeclaredAt | None = None,
 ) -> WrappedFunction[P, R] | Callable[[Callable[P, R]], WrappedFunction[P, R]]:
     """Register a function or actor with an app registry.
@@ -628,10 +626,6 @@ def declare_implementation(
         estimated_runtime_ui (str): A richer formula for the form only, shown instead of
             ``estimated_runtime``, which it requires: any pure function, and the form's
             values too. The two can disagree.
-        place_requires: Slots that must be filled before it runs
-            (``[filled("self.tips", "tips")]``): its own slots, and a workflow's also its
-            dependencies'. Unmet holds the task. Where a thing must be is ``At`` on its
-            parameter.
     Returns:
         The wrapped function, or a decorator producing it.
     """
@@ -665,7 +659,6 @@ def declare_implementation(
         dynamic_informs=dynamic_informs,
         estimated_runtime=estimated_runtime,
         estimated_runtime_ui=estimated_runtime_ui,
-        place_requires=tuple(place_requires or ()),
         declared_at=declared_at,
     )
 

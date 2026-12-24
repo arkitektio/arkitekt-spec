@@ -3776,29 +3776,13 @@
       "type": "string"
     },
     "PlaceRequirementInput": {
-      "description": "Where something must be before an implementation runs. Unmet holds the task.",
+      "description": "Where a thing must be before an implementation runs. Unmet holds the task.",
       "properties": {
         "kind": {
-          "description": "AT: the thing is in the slot; FILLED: the slot is filled with the label.",
-          "enum": [
-            "AT",
-            "FILLED"
-          ],
+          "const": "AT",
+          "description": "AT: the thing is in the slot.",
           "title": "Kind",
           "type": "string"
-        },
-        "label": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "FILLED: what fills it.",
-          "title": "Label"
         },
         "owner": {
           "description": "Whose slot: a dependency key, or `self` (the agent that runs it).",
@@ -3811,21 +3795,14 @@
           "type": "string"
         },
         "thing": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "AT: the dependency key of the thing.",
-          "title": "Thing"
+          "description": "The dependency key of the thing.",
+          "title": "Thing",
+          "type": "string"
         }
       },
       "required": [
         "kind",
+        "thing",
         "owner",
         "slot"
       ],

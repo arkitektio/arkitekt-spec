@@ -61,7 +61,7 @@ class At:
 @dataclass(frozen=True)
 class Route:
     """A route parameter's declaration: ``mover`` carries from ``source`` to ``target``, each
-    named by the workflow's dependency keys. A ``MultiRoute``'s may end in a family
+    named by the workflow's dependency keys. A ``MultiRoute``'s may start or end in a family
     (``'opentrons.rack[*]'``)."""
 
     mover: str
@@ -108,6 +108,8 @@ class Trajectory(dict[str, str]):
     ) -> None:
         super().__init__(*args, **kwargs)  # type: ignore[arg-type]
         self.route = route
+        #: The thing it fetches (:meth:`MultiRoute.of`), if it is for that one alone.
+        self.thing: object = None
         self._mover: Mover | None = None
         #: Whether the thing being moved may have left its slot (:meth:`stayed`).
         self.left = True
@@ -188,14 +190,47 @@ class Taught(typing.NamedTuple):
 
 
 class MultiRoute:
-    """A family of routes (``Route("arm", "opentrons.sample", "opentrons.rack[*]")``): ``racks[i]``
-    is the route to member ``i``, bound when it is used."""
+    """A family of routes (``Route("arm", "opentrons.sample", "opentrons.rack[*]")``), bound when
+    they are used::
+
+        arm.carry(holder, to_rack.free())          # to a free place
+        arm.carry(holder, from_rack.of(holder))    # from wherever it is in the rack
+        arm.carry(holder, to_rack[3])              # to that very place
+
+    The server picks the place just before the robot sets off, so two moves never get the same."""
 
     def __init__(self, route: Route) -> None:
         self.route = route
 
     def __getitem__(self, index: int) -> Trajectory:
         return Trajectory(route=self.route.at(index))
+
+    def free(self) -> Trajectory:
+        """The route to a place nothing is in or on its way to, that the thing fits and the
+        mover was taught the way to. With none free, the move waits for one."""
+        if "[*]" not in self.route.target:
+            raise TypeError(
+                f"{self.route.target!r} is one place: `free()` is of a family"
+            )
+        self._one_end(self.route.source, "free")
+        return Trajectory(route=self.route)
+
+    def of(self, thing: object) -> Trajectory:
+        """The route from the place ``thing`` is in now, for moving that thing."""
+        if "[*]" not in self.route.source:
+            raise TypeError(
+                f"{self.route.source!r} is one place: `of(thing)` is of a family"
+            )
+        self._one_end(self.route.target, "of")
+        trajectory = Trajectory(route=self.route)
+        trajectory.thing = thing
+        return trajectory
+
+    def _one_end(self, other: str, method: str) -> None:
+        if "[*]" in other:
+            raise TypeError(
+                f"`{method}` leaves {other!r} open too: a route has one family"
+            )
 
 
 _M = typing.TypeVar("_M")

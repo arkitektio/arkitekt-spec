@@ -45,7 +45,6 @@ from arkitekt_spec.actions import (
     ImplementationInput,
     LockDefinitionInput,
     LockImplementationInput,
-    PlaceRequirementInput,
     PortKind,
     ReturnPortInput,
     RouteStateRequirementInput,
@@ -1865,7 +1864,6 @@ class AppRegistry(BaseModel):
         dynamic_informs: bool = False,
         estimated_runtime: str | None = None,
         estimated_runtime_ui: str | None = None,
-        place_requires: list[PlaceRequirementInput] | None = None,
         declared_at: DeclaredAt | None = None,
     ) -> "WrappedFunction[P, R]":
         """Register a function as an action, as a plain call rather than a decorator.
@@ -1968,7 +1966,6 @@ class AppRegistry(BaseModel):
             dynamic_informs=dynamic_informs,
             estimated_runtime=estimated_runtime,
             estimated_runtime_ui=estimated_runtime_ui,
-            place_requires=place_requires,
             declared_at=declared_at,
         )
 

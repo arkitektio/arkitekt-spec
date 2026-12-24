@@ -8,11 +8,12 @@ thing (``holder.place(on=..., slot=...)``); a room holds only frames, placed by 
 
 import inspect
 import typing
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import TypeVar
 
 from arkitekt_spec.actions import (
+    AgentDependencyInput,
     AgentSlotInput,
     ArgPortInput,
     DescriptorOperator,
@@ -239,13 +240,6 @@ def _place(place: str) -> tuple[str, str]:
     return owner, slot
 
 
-def filled(place: str, label: str) -> PlaceRequirementInput:
-    """The slot ``place`` is filled with ``label`` ('tips'): a dependency's
-    (``'opentrons.tips'``) or the action's own (``'self.tips'``)."""
-    owner, slot = _place(place)
-    return PlaceRequirementInput(kind="FILLED", owner=owner, slot=slot, label=label)
-
-
 def _annotations(function: object) -> dict[str, object]:
     try:
         return typing.get_type_hints(function, include_extras=True)
@@ -289,11 +283,9 @@ def refuse_slot_parameters(function: object, interface: str) -> None:
 
 
 def place_requires_of(
-    function: object,
-    places: Places,
-    declared: tuple[PlaceRequirementInput, ...] = (),
+    function: object, places: Places
 ) -> tuple[PlaceRequirementInput, ...]:
-    """Where its things must be (``At`` on their parameters), and its ``place_requires``."""
+    """Where its things must be: ``At`` on their parameters."""
     found: list[PlaceRequirementInput] = []
     for key, annotation in _annotations(function).items():
         if (where := at_of(annotation)) is None:
@@ -306,9 +298,6 @@ def place_requires_of(
         found.append(
             PlaceRequirementInput(kind="AT", thing=key, owner=owner, slot=slot)
         )
-    for requirement in declared:
-        places.check("place_requires", f"{requirement.owner}.{requirement.slot}")
-        found.append(requirement)
     return tuple(found)
 
 
@@ -343,6 +332,31 @@ def routes_of(function: object, places: Places) -> tuple[RouteDeclarationInput, 
             )
         )
     return tuple(found)
+
+
+def refuse_unpicked(
+    interface: str,
+    dependencies: Iterable[AgentDependencyInput],
+    requirements: Iterable[PlaceRequirementInput],
+    routes: Iterable[RouteDeclarationInput],
+) -> None:
+    """A person picks the one agent a place is on, and the one that carries along a route:
+    another that offers the same is not where the thing is, nor taught the way."""
+    named = {requirement.owner for requirement in requirements}
+    for route in routes:
+        named |= {route.mover, _place(route.source)[0], _place(route.target)[0]}
+    for dependency in dependencies:
+        if not dependency.slots and dependency.key not in named:
+            continue
+        if (
+            dependency.auto_resolvable
+            or (dependency.min_viable_instances or 0) > 1
+            or (dependency.max_viable_instances or 1) > 1
+        ):
+            raise ValueError(
+                f"{interface}: {dependency.key!r} has slots or is part of a route, so it is one "
+                "agent that whoever runs it picks: drop auto_resolvable, min and max"
+            )
 
 
 def teaches_of(function: object, interface: str) -> TeachingInput | None:

@@ -6,7 +6,7 @@ import pytest
 
 from arkitekt_spec.declare.app import AppRegistry
 from arkitekt_spec.declare.locks import Lock
-from arkitekt_spec.declare.routes import Route, Trajectory
+from arkitekt_spec.declare.routes import MultiRoute, Route, Trajectory
 from arkitekt_spec.declare.things import Thing, thing
 
 
@@ -121,3 +121,27 @@ def test_a_route_without_a_thing_stays_a_dict() -> None:
     registry.register_action(move)
     (port,) = registry.implementations["move"].definition.args
     assert port.kind == "DICT"
+
+
+def test_a_person_picks_who_a_route_names() -> None:
+    registry = AppRegistry()
+    registry.declare(app="rekuest.thing")(Plate)
+    registry.declare(app="lab", auto_resolvable=True)(Arm)
+
+    def load(
+        plate: Plate,
+        arm: Arm,
+        to_rack: Annotated[MultiRoute, Route("arm", "arm.in", "arm.rack[*]")],
+    ) -> None:
+        """Load."""
+
+    with pytest.raises(ValueError, match="'arm' has slots or is part of a route"):
+        registry.register_workflow(load)
+
+
+def test_a_family_of_routes_leaves_its_place_to_the_server() -> None:
+    to_rack = MultiRoute(Route("arm", "scope.stage", "bench.rack[*]"))
+    assert to_rack.free().route == to_rack.route
+    assert to_rack[3].route == Route("arm", "scope.stage", "bench.rack[3]")
+    with pytest.raises(TypeError, match="is one place"):
+        to_rack.of("holder")

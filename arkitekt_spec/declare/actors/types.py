@@ -16,7 +16,6 @@ from arkitekt_spec.actions import (
     Effects,
     Execution,
     FitsInput,
-    PlaceRequirementInput,
     TestTargetInput,
     ValidatorInput,
 )
@@ -236,8 +235,6 @@ class RegisterConfig:
     """A formula for how long it runs, in seconds, that the action query filters and sorts by (:func:`~arkitekt_spec.declare.blok.parser.parse_estimated_runtime`)."""
     estimated_runtime_ui: str | None = None
     """A richer formula for the form only: any pure function, and the form's values too."""
-    place_requires: tuple[PlaceRequirementInput, ...] = ()
-    """Slots that must be filled before it runs (:func:`~arkitekt_spec.declare.things.filled`). A workflow only."""
     declared_at: Any = None
     """The app's line that declared the action (a ``DeclaredAt``): where its blok warnings point."""
 

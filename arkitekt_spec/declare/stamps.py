@@ -205,7 +205,8 @@ def declare(
 
     Args:
         app: The remote app it is directed at, if any.
-        auto_resolvable: Whether any matching agent may be assigned automatically.
+        auto_resolvable: Whether any matching agent may be assigned automatically. Not one
+            with slots, or that a route names: that is one agent, picked by a person.
         min: Minimum viable number of matching agents.
         max: Maximum viable number of matching agents.
         version: The protocol's version.

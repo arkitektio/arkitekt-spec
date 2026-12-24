@@ -1682,19 +1682,14 @@ class AgentRangeInput(ActionModel):
 
 
 class PlaceRequirementInput(ActionModel):
-    """Where something must be before an implementation runs. Unmet holds the task."""
+    """Where a thing must be before an implementation runs. Unmet holds the task."""
 
-    kind: Literal["AT", "FILLED"] = Field(
-        description="AT: the thing is in the slot; FILLED: the slot is filled with the label."
-    )
-    thing: str | None = Field(
-        default=None, description="AT: the dependency key of the thing."
-    )
+    kind: Literal["AT"] = Field(description="AT: the thing is in the slot.")
+    thing: str = Field(description="The dependency key of the thing.")
     owner: str = Field(
         description="Whose slot: a dependency key, or `self` (the agent that runs it)."
     )
     slot: str = Field(description="The slot's name.")
-    label: str | None = Field(default=None, description="FILLED: what fills it.")
 
 
 class ImplementAgentInput(AgentRules, ActionModel):
