@@ -563,6 +563,7 @@ class Task(Protocol):
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -579,6 +580,11 @@ class Task(Protocol):
 
         ``state_requires`` is what the child's agent's state must hold for it to run
         (:class:`StateRequirement`).
+
+        ``ephemeral`` is for previews: the server drops the child, and what it calls, a
+        while after the run is over (a day by default). A child that returned a stored
+        structure keeps its row, without its history; data it made and did not return
+        loses that record.
 
         Raises:
             NoCallerError: If nothing routes this task's calls.
@@ -608,6 +614,7 @@ class Task(Protocol):
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -630,6 +637,7 @@ class Task(Protocol):
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -654,6 +662,7 @@ class Task(Protocol):
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -922,6 +931,7 @@ class LocalTask:
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -955,6 +965,7 @@ class LocalTask:
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -978,6 +989,7 @@ class LocalTask:
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,
@@ -999,6 +1011,7 @@ class LocalTask:
         reference: str | None = None,
         hooks: list[HookInput] | None = None,
         capture: bool = False,
+        ephemeral: bool = False,
         escalate_to_interrupt: bool = False,
         cancel_timeout: float | None = None,
         prompt: AssignPrompt | None = None,

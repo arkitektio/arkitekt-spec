@@ -10,7 +10,6 @@ app_images:
     description: StarDist nucleus segmentation with the pretrained 2D models
     implementations:
     - definition:
-        allowProbe: false
         args:
         - description: The fluorescence image to segment
           identifier: '@mikro/lens'

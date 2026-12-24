@@ -1448,13 +1448,6 @@ class DefinitionInput(DefinitionRules, ActionModel):
         description="Whether the action is idempotent: safe to run multiple times with the same args without changing the outcome — on ambiguous executor loss it may be freely re-dispatched.",
     )
     "Whether the action is idempotent: safe to run multiple times with the same args without changing the outcome — on ambiguous executor loss it may be freely re-dispatched.\nDefault: False"
-    allow_probe: Annotated[bool, GraphQLDefault("False")] = Field(
-        validation_alias=AliasChoices("allow_probe", "allowProbe"),
-        serialization_alias="allowProbe",
-        default=False,
-        description="Whether the action may be invoked as a probe: zero persistence, redis-held state, no history/replay/recovery. Only actions declaring this are callable via the call mutation.",
-    )
-    "Whether the action may be invoked as a probe: zero persistence, redis-held state, no history/replay/recovery. Only actions declaring this are callable via the call mutation.\nDefault: False"
     catalogs: Annotated[tuple[str, ...], GraphQLDefault("[]")] = Field(
         default=(),
         description="Names of the UI catalogs that extend the base catalog (`base@1`, always applied) for this definition's effect and validator calls. Unknown names yield an unknown_catalog warning; conflicting operation definitions across catalogs are a registration error.",

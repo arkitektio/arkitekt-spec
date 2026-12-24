@@ -2365,12 +2365,6 @@
     "DefinitionInput": {
       "description": "A definition\n\nDefinitions are the building implementation for Actions and provide the\ninformation needed to create a action. They are primarly composed of a name,\na description, and a list of ports.\n\nDefinitions provide a protocol of input and output, and do not contain\nany information about the actual implementation of the action ( this is handled\nby a implementation that implements a action).",
       "properties": {
-        "allow_probe": {
-          "default": false,
-          "description": "Whether the action may be invoked as a probe: zero persistence, redis-held state, no history/replay/recovery. Only actions declaring this are callable via the call mutation.",
-          "title": "Allow Probe",
-          "type": "boolean"
-        },
         "args": {
           "default": [],
           "description": "The args of the definition. This is the input ports of the definition",
