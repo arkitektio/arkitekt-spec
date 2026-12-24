@@ -4414,6 +4414,12 @@
           "title": "Multi",
           "type": "boolean"
         },
+        "optional": {
+          "default": false,
+          "description": "The run may start before anyone was taught it.",
+          "title": "Optional",
+          "type": "boolean"
+        },
         "source": {
           "description": "'<dependency>.<slot>'.",
           "title": "Source",

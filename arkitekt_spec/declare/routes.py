@@ -5,7 +5,8 @@ a family ``rack: Slots``); a thing design declares its own (``holder: Annotated[
 Seat(...)]``), demanded of the thing bound to it. A thing parameter says where it must be first (``Annotated[Holder,
 At("opentrons.sample")]``). A route parameter (``Annotated[Trajectory, Route("arm",
 "opentrons.sample", "microscope.stage")]``) is never an argument: the workflow hands it to the
-robot, held until it is taught, and the robot moves the thing in its own action::
+robot, which moves the thing in its own action. The workflow does not start before the robot
+was taught the way (a person in its place needs no teaching)::
 
     arm.carry(holder, to_stage)     # in the workflow
 
@@ -62,11 +63,15 @@ class At:
 class Route:
     """A route parameter's declaration: ``mover`` carries from ``source`` to ``target``, each
     named by the workflow's dependency keys. A ``MultiRoute``'s may start or end in a family
-    (``'opentrons.rack[*]'``)."""
+    (``'opentrons.rack[*]'``).
+
+    The workflow does not start before ``mover`` was taught it. With ``optional`` it does, and a
+    move along it waits until then: for a way the workflow may not need."""
 
     mover: str
     source: str
     target: str
+    optional: bool = False
 
     def at(self, index: int) -> "Route":
         """This route to (or from) the family member ``index``."""
@@ -74,6 +79,7 @@ class Route:
             self.mover,
             self.source.replace("[*]", f"[{index}]"),
             self.target.replace("[*]", f"[{index}]"),
+            self.optional,
         )
 
 

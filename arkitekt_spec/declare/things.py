@@ -322,15 +322,17 @@ def routes_of(function: object, places: Places) -> tuple[RouteDeclarationInput, 
             raise ValueError(
                 f"{places.interface}: route {key!r}: a MultiRoute, and only one, names a family ('rack[*]')"
             )
-        found.append(
-            RouteDeclarationInput(
-                key=key,
-                mover=route.mover,
-                source=route.source,
-                target=route.target,
-                multi=multi,
-            )
+        declaration = RouteDeclarationInput(
+            key=key,
+            mover=route.mover,
+            source=route.source,
+            target=route.target,
+            multi=multi,
         )
+        # Only when set: the declaration is dumped exclude_unset.
+        if route.optional:
+            declaration = declaration.model_copy(update={"optional": True})
+        found.append(declaration)
     return tuple(found)
 
 

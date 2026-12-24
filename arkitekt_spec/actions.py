@@ -717,6 +717,9 @@ class RouteDeclarationInput(ActionModel):
     source: str = Field(description="'<dependency>.<slot>'.")
     target: str = Field(description="The same; a family member as 'rack[*]'.")
     multi: bool = Field(default=False, description="A family of routes (`MultiRoute`).")
+    optional: bool = Field(
+        default=False, description="The run may start before anyone was taught it."
+    )
     model_config = ConfigDict(
         frozen=True, extra="forbid", populate_by_name=True, use_enum_values=True
     )
