@@ -23,6 +23,9 @@ CALL_POLICY_ATTR = "__arkitekt_call_policy__"
 #: What ``on_lost`` may say.
 ON_LOST = ("FAIL", "RESUME", "RESTART")
 
+#: What ``balance`` may say.
+BALANCE = ("LEAST_BUSY", "ROUND_ROBIN", "RANDOM")
+
 _UNITS = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}
 _DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(ms|s|m|h)\s*$")
 
@@ -64,11 +67,14 @@ class CallPolicy:
         on_lost: What becomes of the task should its agent be lost while it runs: ``"FAIL"``,
             ``"RESUME"`` (a workflow) or ``"RESTART"`` (anything else).
         max_resumes: How often it may be sent again before it ends lost after all.
+        balance: Which agent runs it when the dependency is bound to several:
+            ``"LEAST_BUSY"``, ``"ROUND_ROBIN"`` or ``"RANDOM"``.
     """
 
     inquire_after: float | None = None
     on_lost: str | None = None
     max_resumes: int | None = None
+    balance: str | None = None
 
     def options(self) -> dict[str, object]:
         """What it sets, as the call options of those names."""
@@ -78,6 +84,7 @@ class CallPolicy:
                 ("inquire_after", self.inquire_after),
                 ("on_lost", self.on_lost),
                 ("max_resumes", self.max_resumes),
+                ("balance", self.balance),
             )
             if value is not None
         }
@@ -91,6 +98,7 @@ def policy(
     inquire_after: float | str | None = None,
     on_lost: str | None = None,
     max_resumes: int | None = None,
+    balance: str | None = None,
 ) -> Callable[[F], F]:
     """Say how this app's calls of a protocol method are to be treated.
 
@@ -104,6 +112,9 @@ def policy(
             repeat is fine is your judgement: the action's ``effects`` advise you, and
             nothing checks them.
         max_resumes: How often the task may be sent again before it ends lost after all.
+        balance: Which agent runs it when the dependency is bound to several:
+            ``"LEAST_BUSY"`` (the default) the one with the fewest open tasks,
+            ``"ROUND_ROBIN"`` each in turn, or ``"RANDOM"``.
 
     Returns:
         A decorator that leaves the method as it is and attaches the policy to it.
@@ -115,10 +126,13 @@ def policy(
         raise ValueError(f"on_lost is one of {', '.join(ON_LOST)}, not {on_lost!r}.")
     if max_resumes is not None and (isinstance(max_resumes, bool) or max_resumes < 0):
         raise ValueError(f"max_resumes is a count, not {max_resumes!r}.")
+    if balance is not None and balance not in BALANCE:
+        raise ValueError(f"balance is one of {', '.join(BALANCE)}, not {balance!r}.")
     declared = CallPolicy(
         inquire_after=seconds(inquire_after) if inquire_after is not None else None,
         on_lost=on_lost,
         max_resumes=max_resumes,
+        balance=balance,
     )
 
     def decorator(method: F) -> F:
