@@ -17,7 +17,7 @@ both the question and the answer.
 
 import importlib.util
 import sys
-from typing import TYPE_CHECKING, Protocol, TypeGuard
+from typing import TYPE_CHECKING, Any, Protocol, TypeGuard, cast
 
 if TYPE_CHECKING:
     from kanne import PintQuantity
@@ -147,7 +147,9 @@ def shrink_quantity(value: object) -> str:
     if isinstance(value, str):
         return value
     try:
-        return f"{value:~}"  # raw pint.Quantity abbreviated format
+        # A raw pint.Quantity, abbreviated. The micro sign as kanne writes it: newer pints
+        # spell it with a Greek mu.
+        return f"{value:~}".replace("\u03bc", "\u00b5")
     except (TypeError, ValueError):
         return str(value)
 
@@ -169,7 +171,8 @@ def expand_quantity(value: object, reference_unit: str | None) -> "PintQuantity"
             "Cannot expand a QUANTITY port: no kanne dimension type has reference unit "
             f"{reference_unit!r}."
         )
-    return cls.validate(value)
+    # Whatever came over the wire: a value that is no quantity is refused by ``validate``.
+    return cls.validate(cast("Any", value))
 
 
 def matches_dimension(value: object, dimension: str | None) -> bool:
