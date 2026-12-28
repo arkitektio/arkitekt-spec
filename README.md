@@ -8,7 +8,7 @@ that produces or consumes it.
 | `AppManifest`, `Requirement` | who the app is, which services it needs | arkitekt (from the `App`) | kabinet |
 | `Inspection` | what the app declares (rekuest's action language, carried as JSON) | `arkitekt inspect all`, inside the image | arkitekt's plugin CLI, kabinet |
 | `Selector` (`cpu`, `ram`, `cuda`, `rocm`, `oneapi`, `label`) | where a flavour may run | a flavour's `config.yaml` | kabinet, deployers |
-| `Capability` (`container_engine`, `device`, `folder`, `host_network`, `linux_capability`, `shared_memory`) | what a flavour must be granted where it runs | a flavour's `config.yaml` | deployers, konstruktor |
+| `Capability` (`container_engine`, `device`, `folder`, `host_network`, `internet`, `linux_capability`, `shared_memory`) | what a flavour must be granted where it runs | a flavour's `config.yaml` | deployers, konstruktor |
 | `DeploymentsFile` | `.arkitekt/deployments.yaml`, the images a repo publishes | `arkitekt plugin publish` | kabinet's repo scan |
 
 It also owns the **action language** (`arkitekt_spec.actions`: definitions, ports,
@@ -111,6 +111,7 @@ capabilities:
 
 A GPU is a selector (`cuda`, `rocm`, `oneapi`), not a capability: a flavour placed on one is
 given it. There is no `privileged`, and `SYS_ADMIN`/`ALL` are refused: name what the app needs.
+`internet` (with the `hosts` it reaches) is declared, not enforced.
 A flavour without capabilities is written as one was before they existed, so the digest of an
 older descriptor does not change. An older reader ignores the field and places the flavour
 without granting anything, which the app notices at start.

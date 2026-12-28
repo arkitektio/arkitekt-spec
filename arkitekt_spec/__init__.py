@@ -27,6 +27,7 @@ from arkitekt_spec.capabilities import (
     DeviceCapability,
     FolderCapability,
     HostNetworkCapability,
+    InternetCapability,
     LinuxCapability,
     SharedMemoryCapability,
 )
@@ -110,6 +111,7 @@ __all__ = [
     "FolderCapability",
     "HostNetworkCapability",
     "Inspection",
+    "InternetCapability",
     "LabelSelector",
     "LinuxCapability",
     "OneApiSelector",

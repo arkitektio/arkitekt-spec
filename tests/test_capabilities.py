@@ -33,6 +33,7 @@ EVERY_KIND = [
         "required": False,
     },
     {"kind": "host_network", "name": "discovery"},
+    {"kind": "internet", "name": "models", "hosts": ["huggingface.co"]},
     {"kind": "linux_capability", "name": "realtime", "cap": "SYS_NICE"},
     {"kind": "shared_memory", "name": "shm", "min": 2048},
 ]

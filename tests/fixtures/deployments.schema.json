@@ -890,6 +890,7 @@
                 "device": "#/$defs/DeviceCapability",
                 "folder": "#/$defs/FolderCapability",
                 "host_network": "#/$defs/HostNetworkCapability",
+                "internet": "#/$defs/InternetCapability",
                 "linux_capability": "#/$defs/LinuxCapability",
                 "shared_memory": "#/$defs/SharedMemoryCapability"
               },
@@ -907,6 +908,9 @@
               },
               {
                 "$ref": "#/$defs/HostNetworkCapability"
+              },
+              {
+                "$ref": "#/$defs/InternetCapability"
               },
               {
                 "$ref": "#/$defs/LinuxCapability"
@@ -3523,6 +3527,56 @@
         "spec_version"
       ],
       "title": "Inspection",
+      "type": "object"
+    },
+    "InternetCapability": {
+      "additionalProperties": false,
+      "description": "The internet: anything outside the hub, such as a model the app downloads or a web\nAPI it calls.\n\nDeclared, not enforced: whoever installs the app reads it, and no deployer blocks an\napp that says nothing.",
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the app needs it, in a sentence: shown to the person who agrees to it.",
+          "title": "Description"
+        },
+        "hosts": {
+          "description": "The hosts it reaches, e.g. `huggingface.co`. Empty: any.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Hosts",
+          "type": "array"
+        },
+        "kind": {
+          "const": "internet",
+          "default": "internet",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the capability is called within the flavour: the key an operator answers to, and what the grant is recorded under.",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "description": "If false, the app runs without it and the person installing it may decline it.",
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "InternetCapability",
       "type": "object"
     },
     "LabelSelector": {

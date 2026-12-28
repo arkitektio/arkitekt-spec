@@ -124,11 +124,27 @@ class SharedMemoryCapability(BaseCapability):
     min: int = Field(gt=0, description="The shared memory the app needs, in MB.")
 
 
+class InternetCapability(BaseCapability):
+    """The internet: anything outside the hub, such as a model the app downloads or a web
+    API it calls.
+
+    Declared, not enforced: whoever installs the app reads it, and no deployer blocks an
+    app that says nothing.
+    """
+
+    kind: Literal["internet"] = "internet"
+    hosts: list[str] = Field(
+        default_factory=list,
+        description="The hosts it reaches, e.g. `huggingface.co`. Empty: any.",
+    )
+
+
 Capability = Annotated[
     ContainerEngineCapability
     | DeviceCapability
     | FolderCapability
     | HostNetworkCapability
+    | InternetCapability
     | LinuxCapability
     | SharedMemoryCapability,
     Field(discriminator="kind"),
@@ -141,6 +157,7 @@ CAPABILITY_KINDS: dict[str, type[BaseCapability]] = {
     "device": DeviceCapability,
     "folder": FolderCapability,
     "host_network": HostNetworkCapability,
+    "internet": InternetCapability,
     "linux_capability": LinuxCapability,
     "shared_memory": SharedMemoryCapability,
 }
