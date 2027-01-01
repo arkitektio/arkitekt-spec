@@ -40,6 +40,7 @@ from arkitekt_spec.actions import (
 )
 from arkitekt_spec.declare.agents.errors import NoCallerError
 from arkitekt_spec.declare.errors import AgentLost, DismissedError
+from arkitekt_spec.declare.live import Live, LocalLive
 from arkitekt_spec.declare.targets import CallTarget, ImplementationTarget
 from arkitekt_spec.scalars import ActionHash
 
@@ -540,6 +541,19 @@ class Task(Protocol):
         """:meth:`dynamic_inform`, awaited."""
         ...
 
+    def dynamic_live(
+        self, blok: "TaskBlok | str", *, args: dict[str, JsonValue] | None = None
+    ) -> Live:
+        """Show a person a blok made now for a ``with`` (or ``async with``) block that changes it::
+
+            async with task.dynamic_live(source, args={"done": 0}) as live:
+                await live.aupdate(done=3)    # the same tree, other args
+                await live.aredraw(better)    # another tree
+
+        Only an action declaring ``dynamic_informs`` may, as for :meth:`dynamic_inform`. Args
+        are JSON: nothing declares them, so nothing converts them."""
+        ...
+
     # -- calling ---------------------------------------------------------- #
 
     def call(
@@ -925,6 +939,12 @@ class LocalTask:
     ) -> None:
         """Nobody sees a local task's blok (see :meth:`dynamic_inform`)."""
         self.dynamic_inform(blok, args=args)
+
+    def dynamic_live(
+        self, blok: "TaskBlok | str", *, args: dict[str, JsonValue] | None = None
+    ) -> Live:
+        """Nobody sees a local task's blok: it logs its name."""
+        return LocalLive(as_task_blok(blok, args=args).name or "a blok")
 
     def call(
         self,

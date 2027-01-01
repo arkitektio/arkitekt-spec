@@ -17,6 +17,7 @@ from arkitekt_spec.declare.app import (
 )
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.interactions import ask, inform
+from arkitekt_spec.declare.live import Live
 
 PICK = """<Blok kind="task" context="panel"><Card><CardTitle text={args.question} />
   <Button label="Go" onClick={task.answer(values: {name: args.question, count: 2})} />
@@ -222,3 +223,31 @@ def test_calling_through_a_dependency_asks_for_its_scope() -> None:
 
     registry.register_workflow(flow)
     assert registry.get_scopes() == [DEPENDENCY_CALL_SCOPE]
+
+
+def test_a_live_inform_registers_as_an_inform_and_an_ask_is_never_live() -> None:
+    registry = AppRegistry()
+
+    class Scans(Protocol):
+        @inform('<Blok kind="task" context="panel"><Text text={args.done} /></Blok>')
+        def scan(self, done: int) -> Live:
+            """Scanning."""
+            ...
+
+    registry.register_interactions(Scans)
+
+    def scanning(ui: Scans) -> None:
+        """Scans."""
+
+    registry.register_workflow(scanning)
+    assert [
+        (each.key, [port.key for port in each.args])
+        for each in registry.implementations["scanning"].informs or ()
+    ] == [("ui.scan", ["done"])]
+
+    class Asking(Protocol):
+        @ask(PICK)
+        def pick(self, question: str) -> Live: ...
+
+    with pytest.raises(DefinitionError, match="make it an @inform"):
+        registry.register_interactions(Asking)

@@ -13,20 +13,27 @@ with its blok::
         def pick_channels(self, dataset: ChannelImage, error: str = "") -> Picked:
             \"\"\"Pick the two channels.\"\"\"
 
+        @inform(FOUND_BSX)
+        def found(self, scene: Scene) -> None:
+            \"\"\"What was found.\"\"\"
+
         @inform(PROGRESS_BSX)
-        def progress(self, scene: Scene, step: int, total: int) -> None:
+        def progress(self, step: int, total: int) -> Live:
             \"\"\"Straightening progress.\"\"\"
 
     @app.workflow
     def segment(dataset: ChannelImage, ui: ClusterUI) -> ...:
         picked = ui.pick_channels(dataset=dataset)   # a Picked: the task holds until answered
-        ui.progress(scene=scene, step=1, total=3)    # shown; the task goes on
+        with ui.progress(step=0, total=3) as live:   # shown while the block runs
+            live.update(step=1)
+        ui.found(scene=scene)                        # shown; the task goes on
 
 The method is never run: its parameters are the blok's args (``args.<key>``), built as an
 action's ports are and shrunk as a call's are. An ask's return is what an answer holds
 (``task.answer(values: {...})``), expanded as a call's returns are; a dismissal raises
-:class:`~arkitekt_spec.declare.errors.DismissedError`. An inform returns nothing and answers
-nothing. The docstring is the message it is listed with.
+:class:`~arkitekt_spec.declare.errors.DismissedError`. An inform answers
+nothing: it returns ``None``, or :class:`~arkitekt_spec.declare.live.Live`, which shows it for a
+``with`` block that changes its args. The docstring is the message it is listed with.
 
 A parameter annotated with the protocol is handed a proxy for the task the action runs in; the
 action registers each method as one of its asks or informs, keyed ``<parameter>.<method>``. Its
@@ -34,6 +41,7 @@ tree is checked here, once, as the server checks it at registration: a task blok
 method's parameters, every ``task.answer`` of an ask keyed by its returns, and none in an inform.
 """
 
+import functools
 import inspect
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
@@ -47,6 +55,7 @@ from typing import (
     Literal,
     ParamSpec,
     TypeVar,
+    get_type_hints,
     overload,
 )
 
@@ -78,6 +87,7 @@ from arkitekt_spec.declare.catalogs import BlokCheckMode
 from arkitekt_spec.declare.definition.define import prepare_definition
 from arkitekt_spec.declare.definition.errors import DefinitionError
 from arkitekt_spec.declare.definition.utils import interface_name
+from arkitekt_spec.declare.live import Live
 from arkitekt_spec.scalars import JSONSerializable
 
 if TYPE_CHECKING:
@@ -204,7 +214,7 @@ def inform(
     :class:`InteractionOptions`).
 
     The method's parameters (after ``self``) are the blok's args; it returns ``None``, as
-    nothing waits on the blok.
+    nothing waits on the blok, or ``Live`` to change them while it is shown.
     """
     options = InteractionOptions(
         component=component,
@@ -279,6 +289,16 @@ def check_no_answer(component: ComponentNodeInput, owner: str) -> None:
         )
 
 
+def _without_return(func: Callable[..., Any]) -> Callable[..., Any]:
+    """``func`` as its ports are built when its return is no port."""
+
+    @functools.wraps(func)
+    def stub(*args: Any, **kwargs: Any) -> None: ...
+
+    stub.__annotations__ = {**func.__annotations__, "return": None}
+    return stub
+
+
 class DeclaredInteraction:
     """One ask or inform of an interactions protocol as one app declared it: its ports built,
     its blok checked."""
@@ -294,17 +314,29 @@ class DeclaredInteraction:
         self.role: Role = method.role
         self.key = method.__name__
         self.is_async = inspect.iscoroutinefunction(method.func)
+        where = f"{owner}.{self.key}"
+        self.live = get_type_hints(method.func).get("return") is Live
+        """Whether the blok is shown for a ``with`` block that changes its args (``-> Live``)."""
+        if self.live and method.role == "ask":
+            raise DefinitionError(
+                f"{where}: an ask returns what it is answered, not Live: make it an @inform"
+            )
+        if self.live and self.is_async:
+            raise DefinitionError(
+                f"{where}: a live inform is a plain `def`, in async actions too: "
+                "it is entered with `async with`, not awaited"
+            )
         self.definition: DefinitionInput = prepare_definition(
-            method.func,
+            _without_return(method.func) if self.live else method.func,
             omitfirst=1,  # the protocol's `self`
             structure_registry=registry.structure_registry,
         )
         options = method.options
         role = self.role
-        where = f"{owner}.{self.key}"
         if role == "inform" and self.definition.returns:
             raise DefinitionError(
-                f"{where}: an inform returns nothing (nothing answers it): annotate it `-> None`"
+                f"{where}: an inform returns nothing (nothing answers it): annotate it `-> None`, "
+                "or `-> Live` to change it while it is shown"
             )
         self.description = (
             options.description or self.definition.description or self.key
